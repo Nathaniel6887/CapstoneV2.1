@@ -35,6 +35,11 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
         
+        // Enforce password change if flagged
+        if ($user && $user->must_change_password) {
+            return redirect()->route('password.edit');
+        }
+
         // Redirect based on user role
         if ($user->role === 'admin') {
             return redirect()->intended(route('admin.dashboard', absolute: false));

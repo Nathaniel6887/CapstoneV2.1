@@ -4,6 +4,9 @@ import { Head } from '@inertiajs/react';
 import axios from 'axios';
 import { useAppearance } from '@/hooks/use-appearance';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { FileSpreadsheet, LoaderCircle, BarChart3, TrendingUp, PackageSearch, Percent, Download } from 'lucide-react';
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/admin/dashboard' },
@@ -17,6 +20,11 @@ export default function SalesAndReporting() {
   const [supplierSpend, setSupplierSpend] = useState<any[]>([]);
   const [stockTurnover, setStockTurnover] = useState<any[]>([]);
   const [profitMargins, setProfitMargins] = useState<any[]>([]);
+  // UI controls
+  const [showAllSpend, setShowAllSpend] = useState(false);
+  const [showAllTurnover, setShowAllTurnover] = useState(false);
+  const [showAllMargins, setShowAllMargins] = useState(false);
+  const VISIBLE_COUNT = 6;
   const [loading, setLoading] = useState(false);
   const [voiding, setVoiding] = useState(false);
   const [voidReason, setVoidReason] = useState('');
@@ -120,94 +128,126 @@ export default function SalesAndReporting() {
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title="Sales & Reporting" />
-      <div className="p-8 space-y-8 bg-gray-50 dark:bg-gray-900 min-h-screen">
-        <h1 className="text-2xl font-bold mb-4 dark:text-white">Sales & Reporting</h1>
+      <div className="p-6 sm:p-8 space-y-6 sm:space-y-8 bg-gray-50 dark:bg-gray-950 min-h-screen">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold dark:text-white flex items-center gap-2">
+              <BarChart3 className="w-6 h-6 text-blue-600" /> Sales & Reporting
+            </h1>
+            <p className="text-sm text-gray-600 dark:text-gray-400">Download reports and manage sales overrides/voids.</p>
+          </div>
+          <Badge variant="secondary" className="w-fit">Updated {new Date().toLocaleDateString()}</Badge>
+        </div>
         
         {/* Advanced Reports */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-6">Advanced Reports</h2>
-          <div className="flex gap-4 mb-6">
-            <a href="/admin/reports/supplier-spend/export" target="_blank" rel="noopener" className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors">Download Supplier Spend (Excel)</a>
-            <a href="/admin/reports/stock-turnover/export" target="_blank" rel="noopener" className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition-colors">Download Stock Turnover (Excel)</a>
-            <a href="/admin/reports/profit-margins/export" target="_blank" rel="noopener" className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition-colors">Download Profit Margins (Excel)</a>
-            <a href="/admin/reports/sales-history/export" target="_blank" rel="noopener" className="bg-orange-600 text-white px-4 py-2 rounded hover:bg-orange-700 transition-colors">Download Sales History (Excel)</a>
-          </div>
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <span className="ml-2 text-gray-600 dark:text-gray-300">Loading reports...</span>
+        <Card className="border-0 shadow-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <FileSpreadsheet className="w-5 h-5 text-blue-600" /> Advanced Reports
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-3 mb-6">
+              <a href="/admin/reports/supplier-spend/export" target="_blank" rel="noopener" className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors">
+                <Download className="w-4 h-4" /> Supplier Spend (Excel)
+              </a>
+              <a href="/admin/reports/stock-turnover/export" target="_blank" rel="noopener" className="inline-flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition-colors">
+                <Download className="w-4 h-4" /> Stock Turnover (Excel)
+              </a>
+              <a href="/admin/reports/profit-margins/export" target="_blank" rel="noopener" className="inline-flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition-colors">
+                <Download className="w-4 h-4" /> Profit Margins (Excel)
+              </a>
+              <a href="/admin/reports/sales-history/export" target="_blank" rel="noopener" className="inline-flex items-center gap-2 bg-orange-600 text-white px-4 py-2 rounded hover:bg-orange-700 transition-colors">
+                <Download className="w-4 h-4" /> Sales History (Excel)
+              </a>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-lg p-4">
-                <h3 className="font-bold text-blue-800 dark:text-blue-200 mb-3 flex items-center">
-                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                  Supplier Spend Analysis
-                </h3>
-                <div className="space-y-2">
-                  {supplierSpend.map((s, i) => (
-                    <div key={i} className="flex justify-between items-center text-sm">
-                      <span className="text-gray-700 dark:text-gray-200">{s.supplier}</span>
-                      <span className="font-mono font-semibold text-blue-800 dark:text-blue-200">₱{s.total_spend.toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              
-              <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900 dark:to-green-800 rounded-lg p-4">
-                <h3 className="font-bold text-green-800 dark:text-green-200 mb-3 flex items-center">
-                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                  Stock Turnover Rate
-                </h3>
-                <div className="space-y-2">
-                  {stockTurnover.map((p, i) => (
-                    <div key={i} className="text-sm">
-                      <div className="text-gray-700 dark:text-gray-200 font-medium">{p.product}</div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-gray-600 dark:text-gray-300 text-xs">SKU: {p.sku}</span>
-                        <span className="font-mono font-semibold text-green-800 dark:text-green-200">{p.turnover}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 rounded-lg p-4">
-                <h3 className="font-bold text-purple-800 dark:text-purple-200 mb-3 flex items-center">
-                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  Profit Margins
-                </h3>
-                <div className="space-y-2">
-                  {profitMargins.map((p, i) => (
-                    <div key={i} className="text-sm">
-                      <div className="text-gray-700 dark:text-gray-200 font-medium">{p.product}</div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-gray-600 dark:text-gray-300 text-xs">{p.supplier || 'No Supplier'}</span>
-                        <span className="font-mono font-semibold text-purple-800 dark:text-purple-200">
-                          ₱{p.profit.toLocaleString()} ({p.margin_percent}%)
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {loading ? (
+              <div className="flex items-center justify-center py-10">
+                <LoaderCircle className="h-8 w-8 animate-spin text-blue-600" />
+                <span className="ml-2 text-gray-600 dark:text-gray-300">Loading reports...</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/40 dark:to-blue-900/30 rounded-xl p-4 border border-blue-100/60 dark:border-blue-900/30">
+                  <h3 className="font-semibold text-blue-800 dark:text-blue-200 mb-3 flex items-center gap-2">
+                    <PackageSearch className="w-5 h-5" /> Supplier Spend Analysis
+                  </h3>
+                  <div className="space-y-2 text-sm">
+                    {(showAllSpend ? supplierSpend : supplierSpend.slice(0, VISIBLE_COUNT)).map((s, i) => (
+                      <div key={i} className="flex justify-between items-center">
+                        <span className="text-gray-700 dark:text-gray-200 truncate">{s.supplier}</span>
+                        <span className="font-mono font-semibold text-blue-900 dark:text-blue-100">₱{s.total_spend.toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {supplierSpend.length > VISIBLE_COUNT && (
+                    <button onClick={() => setShowAllSpend(v => !v)} className="mt-3 text-xs text-blue-700 dark:text-blue-300 hover:underline">
+                      {showAllSpend ? 'Show less' : `Show all (${supplierSpend.length})`}
+                    </button>
+                  )}
+                </div>
+                
+                <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/40 dark:to-green-900/30 rounded-xl p-4 border border-green-100/60 dark:border-green-900/30">
+                  <h3 className="font-semibold text-green-800 dark:text-green-200 mb-3 flex items-center gap-2">
+                    <TrendingUp className="w-5 h-5" /> Stock Turnover Rate
+                  </h3>
+                  <div className="space-y-2 text-sm">
+                    {(showAllTurnover ? stockTurnover : stockTurnover.slice(0, VISIBLE_COUNT)).map((p, i) => (
+                      <div key={i}>
+                        <div className="text-gray-700 dark:text-gray-200 font-medium truncate">{p.product}</div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-gray-600 dark:text-gray-300 text-xs">SKU: {p.sku}</span>
+                          <span className="font-mono font-semibold text-green-900 dark:text-green-100">{p.turnover}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {stockTurnover.length > VISIBLE_COUNT && (
+                    <button onClick={() => setShowAllTurnover(v => !v)} className="mt-3 text-xs text-green-700 dark:text-green-300 hover:underline">
+                      {showAllTurnover ? 'Show less' : `Show all (${stockTurnover.length})`}
+                    </button>
+                  )}
+                </div>
+                
+                <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/40 dark:to-purple-900/30 rounded-xl p-4 border border-purple-100/60 dark:border-purple-900/30">
+                  <h3 className="font-semibold text-purple-800 dark:text-purple-200 mb-3 flex items-center gap-2">
+                    <Percent className="w-5 h-5" /> Profit Margins
+                  </h3>
+                  <div className="space-y-2 text-sm">
+                    {(showAllMargins ? profitMargins : profitMargins.slice(0, VISIBLE_COUNT)).map((p, i) => (
+                      <div key={i}>
+                        <div className="text-gray-700 dark:text-gray-200 font-medium truncate">{p.product}</div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-gray-600 dark:text-gray-300 text-xs truncate">{p.supplier || 'No Supplier'}</span>
+                          <span className="font-mono font-semibold text-purple-900 dark:text-purple-100">
+                            ₱{p.profit.toLocaleString()} ({p.margin_percent}%)
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {profitMargins.length > VISIBLE_COUNT && (
+                    <button onClick={() => setShowAllMargins(v => !v)} className="mt-3 text-xs text-purple-700 dark:text-purple-300 hover:underline">
+                      {showAllMargins ? 'Show less' : `Show all (${profitMargins.length})`}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
           {/* Price Override (Discount/Nego) */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">Override Prices (Discounts/Negotiations)</h2>
-              <div className="text-sm text-gray-500 dark:text-gray-300">Create sale with custom pricing</div>
-            </div>
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <TrendingUp className="w-5 h-5 text-blue-600" /> Override Prices (Discounts/Negotiations)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-sm text-gray-500 dark:text-gray-300 mb-4">Create sale with custom pricing</div>
             
             <form onSubmit={submitOverrideSale} className="space-y-4">
               {/* Items Section */}
@@ -219,9 +259,7 @@ export default function SalesAndReporting() {
                     onClick={addOverrideItem}
                     className="inline-flex items-center px-3 py-1 text-sm bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors"
                   >
-                    <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
+                    <Download className="w-4 h-4 mr-1 rotate-90" />
                     Add Item
                   </button>
                 </div>
@@ -229,7 +267,7 @@ export default function SalesAndReporting() {
                 {overrideItems.map((item, idx) => {
                   const selectedProduct = products.find(p => String(p.id) === item.product_id);
                   return (
-                    <div key={idx} className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 space-y-3">
+                    <div key={idx} className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 space-y-3 border border-gray-200 dark:border-gray-700">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium text-gray-600">Item {idx + 1}</span>
                         {overrideItems.length > 1 && (
@@ -334,7 +372,7 @@ export default function SalesAndReporting() {
               </div>
               
               {/* Total Section */}
-              <div className="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+              <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-4 border border-blue-100 dark:border-blue-900/30">
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-semibold text-gray-800 dark:text-gray-200">Total Sale Amount:</span>
                   <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">₱{calculateTotal().toFixed(2)}</span>
@@ -361,14 +399,18 @@ export default function SalesAndReporting() {
                 </div>
               )}
             </form>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Void Transaction */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">Void Transaction</h2>
-              <div className="text-sm text-gray-500 dark:text-gray-300">Cancel completed sales</div>
-            </div>
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <FileSpreadsheet className="w-5 h-5 text-red-600" /> Void Transaction
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-sm text-gray-500 dark:text-gray-300 mb-4">Cancel completed sales</div>
             
             <form onSubmit={submitVoid} className="space-y-4">
               <div>
@@ -403,7 +445,8 @@ export default function SalesAndReporting() {
                 {voiding ? 'Voiding...' : 'Void Sale'}
               </button>
             </form>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </AppLayout>

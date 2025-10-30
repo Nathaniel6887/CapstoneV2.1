@@ -18,7 +18,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        post(route('password.email'));
+        // Record request for admin handling
+        post(route('password.request.store'));
     };
 
     return (
@@ -56,6 +57,9 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 <div className="space-x-1 text-center text-sm text-muted-foreground">
                     <span>Or, return to</span>
                     <TextLink href={route('login')}>log in</TextLink>
+                </div>
+                <div className="text-center text-sm">
+                    <TextLink href={route('admin.user-password')}>Admin: send a reset link to a user</TextLink>
                 </div>
             </div>
         </AuthLayout>

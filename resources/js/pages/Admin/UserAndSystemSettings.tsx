@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useAppearance } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
 import axios from 'axios';
-import { useAppearance } from '@/hooks/use-appearance';
+import React, { useEffect, useState } from 'react';
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/admin/dashboard' },
@@ -493,32 +493,7 @@ export default function UserAndSystemSettings() {
                     </button>
                   ))}
                   {/* Download Database Button */}
-                  <button
-                    onClick={async () => {
-                      if (!window.confirm('Are you sure you want to download the full database backup?')) return;
-                      setLoading(true);
-                      try {
-                        const res = await axios.get('/admin/settings/export-database', { responseType: 'blob' });
-                        const url = window.URL.createObjectURL(new Blob([res.data]));
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.setAttribute('download', `database_backup_${new Date().toISOString().split('T')[0]}.sql`);
-                        document.body.appendChild(link);
-                        link.click();
-                        link.parentNode?.removeChild(link);
-                        window.URL.revokeObjectURL(url);
-                      } catch (err) {
-                        alert('Error downloading database backup.');
-                      } finally {
-                        setLoading(false);
-                      }
-                    }}
-                    className="bg-black text-white px-4 py-3 rounded-lg hover:bg-gray-800 transition-colors"
-                    disabled={loading}
-                  >
-                    <div className="font-medium">Download Database</div>
-                    <div className="text-sm opacity-75">Export SQL</div>
-                  </button>
+                 
                 </div>
               </div>
 

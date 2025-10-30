@@ -26,6 +26,7 @@ interface Product {
   cost_price: string;
   selling_price: string;
   supplier_id: number | null;
+  category: string | null;
   stock: number;
   supplier?: Supplier;
 }
@@ -40,9 +41,8 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
   const [inventorySuppliers, setInventorySuppliers] = useState<Supplier[]>(suppliers);
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [showStockForm, setShowStockForm] = useState(false);
-  const [stockProduct, setStockProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Automatically follow system appearance
   useAppearance();
@@ -57,11 +57,6 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
     stock: '',
   });
 
-  const { data: stockData, setData: setStockData, post: postStock, processing: stockProcessing, errors: stockErrors, reset: resetStock } = useForm({
-    product_id: '',
-    adjustment: '',
-    reason: '',
-  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,22 +92,6 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
     setShowForm(true);
   };
 
-  const handleStockAdjust = (product: Product) => {
-    setStockProduct(product);
-    setStockData({ product_id: String(product.id), adjustment: '', reason: '' });
-    setShowStockForm(true);
-  };
-
-  const handleStockSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    postStock(route('admin.stock-adjustments.store'), {
-      onSuccess: () => {
-        resetStock();
-        setShowStockForm(false);
-        setStockProduct(null);
-      },
-    });
-  };
 
   // Fetch fresh data when component mounts
   useEffect(() => {
@@ -166,6 +145,19 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
               {showForm ? 'Cancel' : 'Add New Product'}
             </Button>
           </div>
+        </div>
+
+        {/* Search Bar */}
+        <div className="max-w-md">
+          <Label htmlFor="search">Search Products</Label>
+          <Input 
+            id="search" 
+            type="text"
+            placeholder="Search by name, SKU, or supplier..."
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="mt-1"
+          />
         </div>
 
         {showForm && (
@@ -235,7 +227,13 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {inventoryProducts.map(product => (
+            {inventoryProducts.filter(product => {
+              if (!searchTerm) return true;
+              const search = searchTerm.toLowerCase();
+              return product.name.toLowerCase().includes(search) ||
+                     product.sku.toLowerCase().includes(search) ||
+                     product.supplier?.name.toLowerCase().includes(search);
+            }).map(product => (
             <div key={product.id} className="bg-white dark:bg-gray-800 rounded shadow p-6 flex flex-col justify-between h-full">
               <div>
                 <div className="flex justify-between items-start mb-2">
@@ -245,7 +243,6 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
                   </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => handleEdit(product)}>Edit</Button>
-                    <Button size="sm" variant="outline" onClick={() => handleStockAdjust(product)}>Stock Adj.</Button>
                   </div>
                 </div>
                 {product.supplier && (
@@ -274,25 +271,6 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
         </div>
         )}
 
-        {showStockForm && stockProduct && (
-          <form onSubmit={handleStockSubmit} className="space-y-4 bg-white dark:bg-gray-800 rounded shadow p-6 mt-8 max-w-md mx-auto">
-            <h2 className="text-lg font-semibold mb-2 dark:text-white">Stock Adjustment for {stockProduct.name}</h2>
-            <div>
-              <Label htmlFor="adjustment">Adjustment (e.g., -2 for loss, 5 for add)</Label>
-              <Input id="adjustment" type="number" value={stockData.adjustment} onChange={e => setStockData('adjustment', e.target.value)} />
-              {stockErrors.adjustment && <div className="text-red-500 text-xs mt-1">{stockErrors.adjustment}</div>}
-            </div>
-            <div>
-              <Label htmlFor="reason">Reason</Label>
-              <Input id="reason" value={stockData.reason} onChange={e => setStockData('reason', e.target.value)} />
-              {stockErrors.reason && <div className="text-red-500 text-xs mt-1">{stockErrors.reason}</div>}
-            </div>
-            <div className="flex gap-4">
-              <Button type="submit" disabled={stockProcessing}>Submit Adjustment</Button>
-              <Button type="button" variant="outline" onClick={() => { resetStock(); setShowStockForm(false); setStockProduct(null); }}>Cancel</Button>
-            </div>
-          </form>
-        )}
       </div>
     </AppLayout>
   );

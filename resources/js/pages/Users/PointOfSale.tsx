@@ -34,6 +34,7 @@ export default function PointOfSale() {
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
   const [loading, setLoading] = useState(false);
+  const [quantityInputs, setQuantityInputs] = useState<Record<number, string>>({});
 
   // Fetch products for POS
   const fetchProducts = () => {
@@ -50,6 +51,11 @@ export default function PointOfSale() {
     if (isSelected) {
       const product = products.find(p => p.id === productId);
       if (product) {
+        // Prevent selecting items that are out of stock
+        if (!product.stock || product.stock <= 0) {
+          alert(`Insufficient stock for "${product.name}"`);
+          return;
+        }
         setSelectedProducts(prev => {
           // Only add if not already selected
           if (prev.some(item => item.product.id === productId)) return prev;
@@ -60,9 +66,15 @@ export default function PointOfSale() {
             total: price
           }];
         });
+        setQuantityInputs(prev => ({ ...prev, [productId]: '1' }));
       }
     } else {
       setSelectedProducts(prev => prev.filter(item => item.product.id !== productId));
+      setQuantityInputs(prev => {
+        const copy = { ...prev };
+        delete copy[productId];
+        return copy;
+      });
     }
   };
 
@@ -72,13 +84,28 @@ export default function PointOfSale() {
       return;
     }
 
+    const product = products.find(p => p.id === productId);
+    const maxStock = product ? product.stock : undefined;
+
+    // Cap quantity to available stock and notify if exceeded
+    let adjustedQuantity = quantity;
+    if (typeof maxStock === 'number' && quantity > maxStock) {
+      adjustedQuantity = maxStock;
+      alert(`Only ${maxStock} in stock for "${product?.name ?? 'this product'}"`);
+      if (adjustedQuantity <= 0) {
+        // If stock is zero, remove from selection
+        setSelectedProducts(prev => prev.filter(it => it.product.id !== productId));
+        return;
+      }
+    }
+
     setSelectedProducts(prev => prev.map(item => {
       if (item.product.id === productId) {
         const price = parseFloat(item.product.selling_price.toString());
         return {
           ...item,
-          quantity,
-          total: price * quantity
+          quantity: adjustedQuantity,
+          total: price * adjustedQuantity
         };
       }
       return item;
@@ -101,6 +128,16 @@ export default function PointOfSale() {
     
     setLoading(true);
     try {
+      // Final validation to prevent insufficient stock from proceeding
+      for (const sel of selectedProducts) {
+        const latest = products.find(p => p.id === sel.product.id);
+        if (!latest || latest.stock <= 0 || sel.quantity > latest.stock) {
+          alert(`Insufficient stock for "${sel.product.name}". Available: ${latest?.stock ?? 0}`);
+          setLoading(false);
+          return;
+        }
+      }
+
       const items = selectedProducts.map(item => ({
         product_id: item.product.id,
         quantity: item.quantity,
@@ -168,8 +205,22 @@ export default function PointOfSale() {
                         type="number"
                         min="1"
                         max={product.stock}
-                        value={getSelectedProduct(product.id)?.quantity || 1}
-                        onChange={e => updateQuantity(product.id, parseInt(e.target.value) || 1)}
+                        value={quantityInputs[product.id] ?? String(getSelectedProduct(product.id)?.quantity || 1)}
+                        onChange={e => {
+                          const raw = e.target.value;
+                          setQuantityInputs(prev => ({ ...prev, [product.id]: raw }));
+                          if (raw === '') return;
+                          const next = Number(raw);
+                          if (Number.isNaN(next)) return;
+                          updateQuantity(product.id, next);
+                        }}
+                        onBlur={e => {
+                          const raw = e.target.value;
+                          const fallback = getSelectedProduct(product.id)?.quantity || 1;
+                          const next = raw === '' ? fallback : Math.max(1, Number(raw));
+                          updateQuantity(product.id, next);
+                          setQuantityInputs(prev => ({ ...prev, [product.id]: String(next) }));
+                        }}
                         className="w-20 sm:w-24"
                       />
                       <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">

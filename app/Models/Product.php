@@ -13,6 +13,7 @@ class Product extends Model
         'cost_price',
         'selling_price',
         'supplier_id',
+        'category',
         'stock',
     ];
 

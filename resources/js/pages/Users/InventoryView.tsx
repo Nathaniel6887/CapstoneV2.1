@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import AppLayout from '@/layouts/app-layout';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import axios from 'axios';
 import { useAppearance } from '@/hooks/use-appearance';
 
@@ -26,9 +29,25 @@ interface Product {
 export default function InventoryView() {
   // Automatically follow system appearance
   useAppearance();
+  const { auth } = usePage().props as any;
+  const userRole = auth?.user?.role || 'user';
+  const userJob: string = (auth?.user?.job || '').toString();
+  const isBookKeeper =
+    userJob.toLowerCase().replace(/\s|-/g, '_') === 'book_keeper' ||
+    userRole === 'book_keeper';
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editProductId, setEditProductId] = useState<number | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    sku: '',
+    cost_price: '',
+    selling_price: '',
+    stock: '',
+  });
 
   useEffect(() => {
     axios.get('/user/products/list').then(response => {
@@ -95,6 +114,27 @@ export default function InventoryView() {
                     <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-300">SKU: {product.sku}</p>
                     <p className="text-xs sm:text-sm text-gray-400 dark:text-gray-500">Barcode: {product.barcode || 'N/A'}</p>
                   </div>
+                  {isBookKeeper && (
+                    <div className="ml-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setEditProductId(product.id);
+                          setForm({
+                            name: product.name,
+                            sku: product.sku,
+                            cost_price: String(product.cost_price ?? ''),
+                            selling_price: String(product.selling_price ?? ''),
+                            stock: String(product.stock ?? ''),
+                          });
+                          setEditOpen(true);
+                        }}
+                      >
+                        Update
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-1 sm:space-y-2 mb-3 sm:mb-4">
@@ -134,6 +174,104 @@ export default function InventoryView() {
             </div>
           </div>
         )}
+
+        {/* Update Dialog (Book Keeper only) */}
+        <Dialog open={editOpen} onOpenChange={setEditOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Update Product</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="name" className="text-xs sm:text-sm">Name</Label>
+                <Input
+                  id="name"
+                  value={form.name}
+                  onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Label htmlFor="sku" className="text-xs sm:text-sm">SKU</Label>
+                <Input
+                  id="sku"
+                  value={form.sku}
+                  onChange={e => setForm(prev => ({ ...prev, sku: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Label htmlFor="cost_price" className="text-xs sm:text-sm">Cost Price</Label>
+                <Input
+                  id="cost_price"
+                  type="number"
+                  min="0"
+                  value={form.cost_price}
+                  onChange={e => setForm(prev => ({ ...prev, cost_price: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Label htmlFor="selling_price" className="text-xs sm:text-sm">Selling Price</Label>
+                <Input
+                  id="selling_price"
+                  type="number"
+                  min="0"
+                  value={form.selling_price}
+                  onChange={e => setForm(prev => ({ ...prev, selling_price: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Label htmlFor="stock" className="text-xs sm:text-sm">Stock</Label>
+                <Input
+                  id="stock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.stock}
+                  onChange={e => setForm(prev => ({ ...prev, stock: e.target.value }))}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+                disabled={saving}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  if (!isBookKeeper || editProductId === null) {
+                    setEditOpen(false);
+                    return;
+                  }
+                  const name = form.name.trim();
+                  const sku = form.sku.trim();
+                  const cost_price = Number(form.cost_price);
+                  const selling_price = Number(form.selling_price);
+                  const stock = Number(form.stock);
+                  if (!name || !sku || isNaN(cost_price) || isNaN(selling_price) || isNaN(stock) || cost_price < 0 || selling_price < 0 || stock < 0 || !Number.isInteger(stock)) {
+                    alert('Please provide valid product details.');
+                    return;
+                  }
+                  setSaving(true);
+                  try {
+                    const payload = { name, sku, cost_price, selling_price, stock };
+                    await axios.put(`/user/products/${editProductId}`, payload);
+                    setProducts(prev => prev.map(p => p.id === editProductId ? { ...p, ...payload } as any : p));
+                    setEditOpen(false);
+                  } catch (e) {
+                    alert('Failed to update product.');
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                disabled={saving}
+              >
+                {saving ? 'Saving…' : 'Save changes'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );

@@ -29,6 +29,7 @@ class ProductController extends Controller
             'cost_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'supplier_id' => 'nullable|exists:suppliers,id',
+            'category' => 'nullable|string|max:255',
             'stock' => 'required|integer',
         ]);
         Product::create($validated);
@@ -44,6 +45,7 @@ class ProductController extends Controller
             'cost_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'supplier_id' => 'nullable|exists:suppliers,id',
+            'category' => 'nullable|string|max:255',
             'stock' => 'required|integer',
         ]);
         $product->update($validated);

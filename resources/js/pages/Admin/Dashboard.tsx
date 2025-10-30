@@ -2,6 +2,23 @@ import React, { useEffect, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { 
+  DollarSign, 
+  Users, 
+  ShoppingCart, 
+  Package, 
+  Plus, 
+  FileText, 
+  AlertTriangle,
+  TrendingDown,
+  TrendingUp,
+  Clock,
+  ChevronDown,
+  LoaderCircle,
+  Activity
+} from 'lucide-react';
 import axios from 'axios';
 
 const breadcrumbs = [
@@ -131,301 +148,350 @@ export default function Dashboard() {
     }
   };
 
-
-
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title="Admin Dashboard" />
-      <div className="p-8 space-y-8">
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Hardware Supplies Admin Dashboard</h1>
-          <div className="text-sm text-gray-500">
-            Last updated: {new Date().toLocaleString()}
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 bg-gray-50 dark:bg-gray-950 min-h-screen">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              Admin Dashboard
+            </h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Overview of your hardware supplies business
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+            <Clock className="w-4 h-4" />
+            <span>Last updated: {new Date().toLocaleString()}</span>
           </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <span className="ml-2 text-gray-600">Loading dashboard...</span>
+          <div className="flex items-center justify-center py-20">
+            <div className="flex flex-col items-center gap-4">
+              <LoaderCircle className="h-10 w-10 animate-spin text-blue-600" />
+              <span className="text-gray-600 dark:text-gray-400">Loading dashboard...</span>
+            </div>
           </div>
         ) : (
           <>
             {/* Key Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-blue-600 text-sm font-medium">Total Sales</p>
-                    <p className="text-2xl font-bold text-blue-800">₱{dashboardData.sales.total.toLocaleString()}</p>
-                    <p className="text-blue-600 text-xs">All time</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+              <Card className="border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/50 dark:to-blue-900/30">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-blue-600 dark:text-blue-400">Total Sales</p>
+                      <p className="text-3xl font-bold text-blue-900 dark:text-blue-100">
+                        ₱{dashboardData.sales.total.toLocaleString()}
+                      </p>
+                      <p className="text-xs text-blue-600 dark:text-blue-400">All time</p>
+                    </div>
+                    <div className="p-3 rounded-full bg-blue-500/20 dark:bg-blue-500/30">
+                      <DollarSign className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                    </div>
                   </div>
-                  <div className="text-blue-600">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
 
-              <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-green-600 text-sm font-medium">Total Employees</p>
-                    <p className="text-2xl font-bold text-green-800">{dashboardData.employees}</p>
-                    <p className="text-green-600 text-xs">Active staff</p>
+              <Card className="border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/50 dark:to-green-900/30">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-green-600 dark:text-green-400">Total Employees</p>
+                      <p className="text-3xl font-bold text-green-900 dark:text-green-100">
+                        {dashboardData.employees}
+                      </p>
+                      <p className="text-xs text-green-600 dark:text-green-400">Active staff</p>
+                    </div>
+                    <div className="p-3 rounded-full bg-green-500/20 dark:bg-green-500/30">
+                      <Users className="w-6 h-6 text-green-600 dark:text-green-400" />
+                    </div>
                   </div>
-                  <div className="text-green-600">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
 
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-purple-600 text-sm font-medium">Total Orders</p>
-                    <p className="text-2xl font-bold text-purple-800">{dashboardData.orders.total}</p>
-                    <p className="text-purple-600 text-xs">{dashboardData.orders.pending} pending</p>
+              <Card className="border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/50 dark:to-purple-900/30">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-purple-600 dark:text-purple-400">Total Orders</p>
+                      <p className="text-3xl font-bold text-purple-900 dark:text-purple-100">
+                        {dashboardData.orders.total}
+                      </p>
+                      <p className="text-xs text-purple-600 dark:text-purple-400">
+                        {dashboardData.orders.pending} pending
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-full bg-purple-500/20 dark:bg-purple-500/30">
+                      <ShoppingCart className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                    </div>
                   </div>
-                  <div className="text-purple-600">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
 
-              <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-orange-600 text-sm font-medium">Total Products</p>
-                    <p className="text-2xl font-bold text-orange-800">{dashboardData.products}</p>
-                    <p className="text-orange-600 text-xs">In inventory</p>
+              <Card className="border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/50 dark:to-orange-900/30">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-orange-600 dark:text-orange-400">Total Products</p>
+                      <p className="text-3xl font-bold text-orange-900 dark:text-orange-100">
+                        {dashboardData.products}
+                      </p>
+                      <p className="text-xs text-orange-600 dark:text-orange-400">In inventory</p>
+                    </div>
+                    <div className="p-3 rounded-full bg-orange-500/20 dark:bg-orange-500/30">
+                      <Package className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+                    </div>
                   </div>
-                  <div className="text-orange-600">
-                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </div>
 
             {/* Quick Actions */}
-            <div className="bg-white rounded-lg shadow-md p-6">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">Quick Actions</h2>
-              <div className="flex flex-wrap gap-4">
-                <Button variant="default" className="bg-blue-600 hover:bg-blue-700">
-                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                  Create Sale
-                </Button>
-                <Button variant="outline">
-                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                  </svg>
-                  Add Product
-                </Button>
-                <Button variant="outline">
-                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                  Manage Employees
-                </Button>
-                
-                {/* Report Generation Dropdown */}
-                <div className="relative report-dropdown">
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setShowReportMenu(!showReportMenu)}
-                    disabled={reportLoading}
-                    className="flex items-center"
-                  >
-                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                    {reportLoading ? 'Generating...' : 'Generate Report'}
-                    <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
+            <Card className="border-0 shadow-md">
+              <CardHeader>
+                <CardTitle className="text-xl font-semibold">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-3">
+                  <Button variant="default" className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Sale
+                  </Button>
+                  <Button variant="outline" className="shadow-sm">
+                    <Package className="w-4 h-4 mr-2" />
+                    Add Product
+                  </Button>
+                  <Button variant="outline" className="shadow-sm">
+                    <Users className="w-4 h-4 mr-2" />
+                    Manage Employees
                   </Button>
                   
-                  {showReportMenu && (
-                    <div className="absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-                      <div className="p-2">
-                        <div className="text-sm font-medium text-gray-700 px-3 py-2 border-b border-gray-100">
-                          Select Report Type
-                        </div>
-                        <div className="space-y-1">
-                          <button
-                            onClick={() => generateReport('supplier-spend')}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 rounded flex items-center"
-                          >
-                            <svg className="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                            </svg>
-                            Supplier Spend Analysis
-                          </button>
-                          <button
-                            onClick={() => generateReport('stock-turnover')}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 rounded flex items-center"
-                          >
-                            <svg className="w-4 h-4 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                            </svg>
-                            Stock Turnover Rate
-                          </button>
-                          <button
-                            onClick={() => generateReport('profit-margins')}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-700 rounded flex items-center"
-                          >
-                            <svg className="w-4 h-4 mr-2 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                            </svg>
-                            Profit Margins
-                          </button>
-                          <button
-                            onClick={() => generateReport('sales-history')}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-700 rounded flex items-center"
-                          >
-                            <svg className="w-4 h-4 mr-2 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                            </svg>
-                            Sales History
-                          </button>
+                  {/* Report Generation Dropdown */}
+                  <div className="relative report-dropdown">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setShowReportMenu(!showReportMenu)}
+                      disabled={reportLoading}
+                      className="shadow-sm"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      {reportLoading ? 'Generating...' : 'Generate Report'}
+                      <ChevronDown className="w-4 h-4 ml-2" />
+                    </Button>
+                    
+                    {showReportMenu && (
+                      <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
+                        <div className="p-2">
+                          <div className="text-sm font-medium text-gray-700 dark:text-gray-300 px-3 py-2 border-b border-gray-200 dark:border-gray-700">
+                            Select Report Type
+                          </div>
+                          <div className="space-y-1 p-2">
+                            <button
+                              onClick={() => generateReport('supplier-spend')}
+                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-700 dark:hover:text-blue-400 rounded-md flex items-center transition-colors"
+                            >
+                              <Users className="w-4 h-4 mr-2 text-blue-600 dark:text-blue-400" />
+                              Supplier Spend Analysis
+                            </button>
+                            <button
+                              onClick={() => generateReport('stock-turnover')}
+                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-green-50 dark:hover:bg-green-950/30 hover:text-green-700 dark:hover:text-green-400 rounded-md flex items-center transition-colors"
+                            >
+                              <Activity className="w-4 h-4 mr-2 text-green-600 dark:text-green-400" />
+                              Stock Turnover Rate
+                            </button>
+                            <button
+                              onClick={() => generateReport('profit-margins')}
+                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-purple-700 dark:hover:text-purple-400 rounded-md flex items-center transition-colors"
+                            >
+                              <TrendingUp className="w-4 h-4 mr-2 text-purple-600 dark:text-purple-400" />
+                              Profit Margins
+                            </button>
+                            <button
+                              onClick={() => generateReport('sales-history')}
+                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-orange-950/30 hover:text-orange-700 dark:hover:text-orange-400 rounded-md flex items-center transition-colors"
+                            >
+                              <TrendingUp className="w-4 h-4 mr-2 text-orange-600 dark:text-orange-400" />
+                              Sales History
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
 
             {/* Alerts and Recent Activity */}
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
               {/* Low Stock Alerts */}
-              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-6 rounded-lg">
-                <h2 className="font-semibold text-yellow-700 mb-4 flex items-center justify-between">
-                  <div className="flex items-center">
-                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                    Low Stock Alerts
+              <Card className="border-l-4 border-l-yellow-500 shadow-md hover:shadow-lg transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base font-semibold flex items-center gap-2 text-yellow-700 dark:text-yellow-400">
+                      <AlertTriangle className="w-5 h-5" />
+                      Low Stock Alerts
+                    </CardTitle>
+                    <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300">
+                      {dashboardData.lowStockAlerts ? dashboardData.lowStockAlerts.length : 0}
+                    </Badge>
                   </div>
-                  <span className="text-sm bg-yellow-200 text-yellow-800 px-2 py-1 rounded-full">
-                    {dashboardData.lowStockAlerts ? dashboardData.lowStockAlerts.length : 0}
-                  </span>
-                </h2>
-                {dashboardData.lowStockAlerts && dashboardData.lowStockAlerts.length > 0 ? (
-                  <div className="space-y-2">
-                    {dashboardData.lowStockAlerts.map((item: any, idx: number) => (
-                      <div key={idx} className="flex justify-between items-center p-2 bg-yellow-100 rounded">
-                        <div>
-                          <div className="font-medium text-yellow-800">{item.product}</div>
-                          <div className="text-xs text-yellow-600">SKU: {item.sku}</div>
+                </CardHeader>
+                <CardContent>
+                  {dashboardData.lowStockAlerts && dashboardData.lowStockAlerts.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {dashboardData.lowStockAlerts.slice(0, 4).map((item: any, idx: number) => (
+                        <div key={idx} className="flex justify-between items-center p-2.5 bg-yellow-50 dark:bg-yellow-950/20 rounded-lg border border-yellow-100 dark:border-yellow-900/30">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm text-yellow-900 dark:text-yellow-100 truncate">
+                              {item.product}
+                            </div>
+                            <div className="text-xs text-yellow-600 dark:text-yellow-400 mt-0.5">
+                              SKU: {item.sku}
+                            </div>
+                          </div>
+                          <Badge variant="destructive" className="ml-2 shrink-0">
+                            {item.qty}
+                          </Badge>
                         </div>
-                        <span className="font-bold text-yellow-800">{item.qty} left</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-gray-500">No low stock alerts.</span>
-                )}
-              </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+                      No low stock alerts
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Dead Stocks */}
-              <div className="bg-red-50 border-l-4 border-red-400 p-6 rounded-lg">
-                <h2 className="font-semibold text-red-700 mb-4 flex items-center justify-between">
-                  <div className="flex items-center">
-                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                    </svg>
-                    Dead Stocks
+              <Card className="border-l-4 border-l-red-500 shadow-md hover:shadow-lg transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base font-semibold flex items-center gap-2 text-red-700 dark:text-red-400">
+                      <TrendingDown className="w-5 h-5" />
+                      Dead Stocks
+                    </CardTitle>
+                    <Badge variant="secondary" className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                      {dashboardData.deadStockProducts ? dashboardData.deadStockProducts.length : 0}
+                    </Badge>
                   </div>
-                  <span className="text-sm bg-red-200 text-red-800 px-2 py-1 rounded-full">
-                    {dashboardData.deadStockProducts ? dashboardData.deadStockProducts.length : 0}
-                  </span>
-                </h2>
-                <p className="text-xs text-red-600 mb-3">No sales in 7+ days</p>
-                {dashboardData.deadStockProducts && dashboardData.deadStockProducts.length > 0 ? (
-                  <div className="space-y-2">
-                    {dashboardData.deadStockProducts.map((item: any, idx: number) => (
-                      <div key={idx} className="flex justify-between items-center p-2 bg-red-100 rounded">
-                        <div>
-                          <div className="font-medium text-red-800">{item.product}</div>
-                          <div className="text-xs text-red-600">SKU: {item.sku}</div>
+                  <p className="text-xs text-red-600 dark:text-red-400 mt-1">No sales in 7+ days</p>
+                </CardHeader>
+                <CardContent>
+                  {dashboardData.deadStockProducts && dashboardData.deadStockProducts.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {dashboardData.deadStockProducts.slice(0, 4).map((item: any, idx: number) => (
+                        <div key={idx} className="flex justify-between items-start p-2.5 bg-red-50 dark:bg-red-950/20 rounded-lg border border-red-100 dark:border-red-900/30">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm text-red-900 dark:text-red-100 truncate">
+                              {item.product}
+                            </div>
+                            <div className="text-xs text-red-600 dark:text-red-400 mt-0.5">
+                              SKU: {item.sku}
+                            </div>
+                          </div>
+                          <div className="text-right ml-2 shrink-0">
+                            <div className="font-semibold text-sm text-red-900 dark:text-red-100">
+                              {item.qty}
+                            </div>
+                            <div className="text-xs text-red-600 dark:text-red-400">
+                              ₱{item.price}
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <div className="font-bold text-red-800">{item.qty} in stock</div>
-                          <div className="text-xs text-red-600">₱{item.price}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-gray-500">No dead stock products.</span>
-                )}
-              </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+                      No dead stock products
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Recent Sales */}
-              <div className="bg-blue-50 border-l-4 border-blue-400 p-6 rounded-lg">
-                <h2 className="font-semibold text-blue-700 mb-4 flex items-center">
-                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                  Recent Sales
-                </h2>
-                {dashboardData.recentSales.length > 0 ? (
-                  <div className="space-y-2">
-                    {dashboardData.recentSales.map((sale: any, idx: number) => (
-                      <div key={idx} className="flex justify-between items-center p-2 bg-blue-100 rounded">
-                        <div>
-                          <div className="font-medium text-blue-800">{sale.customer}</div>
-                          <div className="text-xs text-blue-600">{sale.id}</div>
+              <Card className="border-l-4 border-l-blue-500 shadow-md hover:shadow-lg transition-shadow">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base font-semibold flex items-center gap-2 text-blue-700 dark:text-blue-400">
+                    <TrendingUp className="w-5 h-5" />
+                    Recent Sales
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {dashboardData.recentSales.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {dashboardData.recentSales.map((sale: any, idx: number) => (
+                        <div key={idx} className="flex justify-between items-start p-2.5 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-100 dark:border-blue-900/30">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm text-blue-900 dark:text-blue-100 truncate">
+                              {sale.customer}
+                            </div>
+                            <div className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">
+                              {sale.id}
+                            </div>
+                          </div>
+                          <div className="text-right ml-2 shrink-0">
+                            <div className="font-semibold text-sm text-blue-900 dark:text-blue-100">
+                              ₱{sale.amount.toLocaleString()}
+                            </div>
+                            <div className="text-xs text-blue-600 dark:text-blue-400">
+                              {sale.date}
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <div className="font-bold text-blue-800">₱{sale.amount.toLocaleString()}</div>
-                          <div className="text-xs text-blue-600">{sale.date}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-gray-500">No recent sales.</span>
-                )}
-              </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+                      No recent sales
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Quick Stats */}
-              <div className="bg-green-50 border-l-4 border-green-400 p-6 rounded-lg">
-                <h2 className="font-semibold text-green-700 mb-4 flex items-center">
-                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  Quick Stats
-                </h2>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-green-700">Today's Sales:</span>
-                    <span className="font-bold text-green-800">₱{dashboardData.sales.today.toLocaleString()}</span>
+              <Card className="border-l-4 border-l-green-500 shadow-md hover:shadow-lg transition-shadow">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base font-semibold flex items-center gap-2 text-green-700 dark:text-green-400">
+                    <Activity className="w-5 h-5" />
+                    Quick Stats
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3.5">
+                    <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">
+                      <span className="text-sm text-green-700 dark:text-green-400">Today's Sales:</span>
+                      <span className="font-semibold text-green-900 dark:text-green-100">
+                        ₱{dashboardData.sales.today.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">
+                      <span className="text-sm text-green-700 dark:text-green-400">This Week:</span>
+                      <span className="font-semibold text-green-900 dark:text-green-100">
+                        ₱{dashboardData.sales.thisWeek.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">
+                      <span className="text-sm text-green-700 dark:text-green-400">This Month:</span>
+                      <span className="font-semibold text-green-900 dark:text-green-100">
+                        ₱{dashboardData.sales.thisMonth.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">
+                      <span className="text-sm text-green-700 dark:text-green-400">Total Suppliers:</span>
+                      <span className="font-semibold text-green-900 dark:text-green-100">
+                        {dashboardData.suppliers}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-green-700">This Week:</span>
-                    <span className="font-bold text-green-800">₱{dashboardData.sales.thisWeek.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-green-700">This Month:</span>
-                    <span className="font-bold text-green-800">₱{dashboardData.sales.thisMonth.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-green-700">Total Suppliers:</span>
-                    <span className="font-bold text-green-800">{dashboardData.suppliers}</span>
-                  </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </div>
           </>
         )}

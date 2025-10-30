@@ -20,9 +20,12 @@ class SettingsController extends Controller
     public function index()
     {
         $roles = Role::with('permissions')->get();
-        $permissions = Permission::all();
-        $users = User::all();
-        $auditLogs = AuditLog::with('user')->latest()->take(50)->get();
+        $permissions = Permission::select('id', 'name', 'description')->get();
+        $users = User::select('id', 'name', 'email', 'role')->get();
+        $auditLogs = AuditLog::with('user:id,name')
+            ->latest()
+            ->take(50)
+            ->get();
         
         return Inertia::render('Admin/UserAndSystemSettings', [
             'roles' => $roles,
@@ -36,9 +39,12 @@ class SettingsController extends Controller
     public function getSettingsData()
     {
         $roles = Role::with('permissions')->get();
-        $permissions = Permission::all();
-        $users = User::all();
-        $auditLogs = AuditLog::with('user')->latest()->take(50)->get();
+        $permissions = Permission::select('id', 'name', 'description')->get();
+        $users = User::select('id', 'name', 'email', 'role')->get();
+        $auditLogs = AuditLog::with('user:id,name')
+            ->latest()
+            ->take(50)
+            ->get();
         
         return response()->json([
             'roles' => $roles,

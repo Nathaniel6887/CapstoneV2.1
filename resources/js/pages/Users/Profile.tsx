@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Edit, Save, X, User, Mail, Phone, MapPin, Briefcase, Calendar, Clock } from 'lucide-react';
 import { useAppearance } from '@/hooks/use-appearance';
-import axios from 'axios';
+ 
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/user/dashboard' },
@@ -22,18 +22,7 @@ export default function Profile() {
   const user = auth?.user;
   const [isEditing, setIsEditing] = useState(false);
 
-  // Audit log state
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [loadingLogs, setLoadingLogs] = useState(true);
-
-  useEffect(() => {
-    if (user?.id) {
-      setLoadingLogs(true);
-      axios.get(`/admin/settings/audit-logs?user_id=${user.id}`)
-        .then(res => setAuditLogs(res.data.data || res.data))
-        .finally(() => setLoadingLogs(false));
-    }
-  }, [user?.id]);
+  
 
   const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
     name: user?.name || '',
@@ -78,7 +67,7 @@ export default function Profile() {
           )}
         </div>
 
-        <Card className="max-w-4xl bg-white dark:bg-gray-800">
+        <Card className="w-full bg-white dark:bg-gray-800">
           <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
             {/* Profile Header */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -291,42 +280,7 @@ export default function Profile() {
           </div>
         </Card>
 
-        {/* Audit Log Section */}
-        <div className="border-t dark:border-gray-700 pt-4 sm:pt-6 mt-4 sm:mt-6 lg:mt-8">
-          <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 flex items-center gap-2 dark:text-white">
-            Audit Log
-          </h3>
-          {loadingLogs ? (
-            <div className="text-gray-500 dark:text-gray-300">Loading audit logs...</div>
-          ) : auditLogs.length === 0 ? (
-            <div className="text-gray-500 dark:text-gray-300">No recent activity found.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead className="bg-gray-50 dark:bg-gray-800">
-                  <tr>
-                    <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Action</th>
-                    <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Module</th>
-                    <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Description</th>
-                    <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {auditLogs.map(log => (
-                    <tr key={log.id}>
-                      <td className="px-2 sm:px-4 py-2 text-xs sm:text-sm">{log.action}</td>
-                      <td className="px-2 sm:px-4 py-2 text-xs sm:text-sm">{log.module}</td>
-                      <td className="px-2 sm:px-4 py-2 text-xs sm:text-sm">{log.description}</td>
-                      <td className="px-2 sm:px-4 py-2 text-xs sm:text-sm text-gray-500 dark:text-gray-300">
-                        {new Date(log.created_at).toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        
       </div>
     </AppLayout>
   );

@@ -94,6 +94,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('admin/manage-orders', function () {
             return Inertia::render('Admin/ManageOrders');
         })->name('admin.manage-orders');
+
+        Route::get('admin/user-password', function () {
+            return Inertia::render('Admin/UserPassword');
+        })->name('admin.user-password');
     });
 
     // User routes
@@ -127,6 +131,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         })->name('user.help');
 
         Route::get('user/products/list', [App\Http\Controllers\User\ProductController::class, 'getProducts'])->name('user.products.list');
+        Route::put('user/products/{product}', [App\Http\Controllers\User\ProductController::class, 'update'])->name('user.products.update');
         Route::post('user/sales', [App\Http\Controllers\User\SaleController::class, 'store'])->name('user.sales.store');
     });
 
@@ -143,3 +148,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
+
+// Forgot password request collection (public)
+Route::post('password/request', [App\Http\Controllers\Auth\PasswordRequestController::class, 'store'])->name('password.request.store');
+
+// Admin API for managing password requests
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    Route::get('admin/password-requests', [App\Http\Controllers\Auth\PasswordRequestController::class, 'index'])->name('admin.password-requests.index');
+    Route::post('admin/password-requests/{forgotPasswordRequest}/send', [App\Http\Controllers\Auth\PasswordRequestController::class, 'send'])->name('admin.password-requests.send');
+    Route::post('admin/password-requests/set-temporary', [App\Http\Controllers\Auth\PasswordRequestController::class, 'setTemporary'])->name('admin.password-requests.set-temporary');
+});
