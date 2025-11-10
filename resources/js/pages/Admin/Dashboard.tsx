@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -9,13 +8,10 @@ import {
   Users, 
   ShoppingCart, 
   Package, 
-  Plus, 
-  FileText, 
   AlertTriangle,
   TrendingDown,
   TrendingUp,
   Clock,
-  ChevronDown,
   LoaderCircle,
   Activity
 } from 'lucide-react';
@@ -27,8 +23,6 @@ const breadcrumbs = [
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
-  const [reportLoading, setReportLoading] = useState(false);
-  const [showReportMenu, setShowReportMenu] = useState(false);
   const [dashboardData, setDashboardData] = useState<any>({
     sales: { total: 0, today: 0, thisWeek: 0, thisMonth: 0 },
     employees: 0,
@@ -43,24 +37,6 @@ export default function Dashboard() {
   useEffect(() => {
     fetchDashboardData();
   }, []);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (!target.closest('.report-dropdown')) {
-        setShowReportMenu(false);
-      }
-    };
-
-    if (showReportMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showReportMenu]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -110,41 +86,6 @@ export default function Dashboard() {
       console.error('Error fetching dashboard data:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Report generation functions
-  const generateReport = async (reportType: string) => {
-    setReportLoading(true);
-    setShowReportMenu(false);
-    
-    try {
-      const endpoints = {
-        'supplier-spend': '/admin/reports/supplier-spend/export',
-        'stock-turnover': '/admin/reports/stock-turnover/export',
-        'profit-margins': '/admin/reports/profit-margins/export',
-        'sales-history': '/admin/reports/sales-history/export'
-      };
-
-      const endpoint = endpoints[reportType as keyof typeof endpoints];
-      if (!endpoint) {
-        throw new Error('Invalid report type');
-      }
-
-      // Create a temporary link to trigger download
-      const link = document.createElement('a');
-      link.href = endpoint;
-      link.target = '_blank';
-      link.download = `${reportType}_${new Date().toISOString().split('T')[0]}.xlsx`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-    } catch (error) {
-      console.error('Error generating report:', error);
-      alert('Error generating report. Please try again.');
-    } finally {
-      setReportLoading(false);
     }
   };
 
@@ -249,83 +190,6 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
-
-            {/* Quick Actions */}
-            <Card className="border-0 shadow-md">
-              <CardHeader>
-                <CardTitle className="text-xl font-semibold">Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-3">
-                  <Button variant="default" className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Sale
-                  </Button>
-                  <Button variant="outline" className="shadow-sm">
-                    <Package className="w-4 h-4 mr-2" />
-                    Add Product
-                  </Button>
-                  <Button variant="outline" className="shadow-sm">
-                    <Users className="w-4 h-4 mr-2" />
-                    Manage Employees
-                  </Button>
-                  
-                  {/* Report Generation Dropdown */}
-                  <div className="relative report-dropdown">
-                    <Button 
-                      variant="outline" 
-                      onClick={() => setShowReportMenu(!showReportMenu)}
-                      disabled={reportLoading}
-                      className="shadow-sm"
-                    >
-                      <FileText className="w-4 h-4 mr-2" />
-                      {reportLoading ? 'Generating...' : 'Generate Report'}
-                      <ChevronDown className="w-4 h-4 ml-2" />
-                    </Button>
-                    
-                    {showReportMenu && (
-                      <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
-                        <div className="p-2">
-                          <div className="text-sm font-medium text-gray-700 dark:text-gray-300 px-3 py-2 border-b border-gray-200 dark:border-gray-700">
-                            Select Report Type
-                          </div>
-                          <div className="space-y-1 p-2">
-                            <button
-                              onClick={() => generateReport('supplier-spend')}
-                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-700 dark:hover:text-blue-400 rounded-md flex items-center transition-colors"
-                            >
-                              <Users className="w-4 h-4 mr-2 text-blue-600 dark:text-blue-400" />
-                              Supplier Spend Analysis
-                            </button>
-                            <button
-                              onClick={() => generateReport('stock-turnover')}
-                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-green-50 dark:hover:bg-green-950/30 hover:text-green-700 dark:hover:text-green-400 rounded-md flex items-center transition-colors"
-                            >
-                              <Activity className="w-4 h-4 mr-2 text-green-600 dark:text-green-400" />
-                              Stock Turnover Rate
-                            </button>
-                            <button
-                              onClick={() => generateReport('profit-margins')}
-                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-purple-700 dark:hover:text-purple-400 rounded-md flex items-center transition-colors"
-                            >
-                              <TrendingUp className="w-4 h-4 mr-2 text-purple-600 dark:text-purple-400" />
-                              Profit Margins
-                            </button>
-                            <button
-                              onClick={() => generateReport('sales-history')}
-                              className="w-full text-left px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-orange-950/30 hover:text-orange-700 dark:hover:text-orange-400 rounded-md flex items-center transition-colors"
-                            >
-                              <TrendingUp className="w-4 h-4 mr-2 text-orange-600 dark:text-orange-400" />
-                              Sales History
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
 
             {/* Alerts and Recent Activity */}
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">

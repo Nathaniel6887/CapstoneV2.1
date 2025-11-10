@@ -4,9 +4,6 @@ import laravel from 'laravel-vite-plugin';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-// Replace this with your local IP address (check with ipconfig or ifconfig)
-const localIP = '192.168.11.211';
-
 export default defineConfig({
     plugins: [
         laravel({
@@ -26,10 +23,10 @@ export default defineConfig({
         },
     },
     server: {
-        host: '0.0.0.0',
+        host: 'localhost', // changed from 0.0.0.0
         port: 5173,
         hmr: {
-            host: localIP,
+            host: 'localhost', // changed from your IP address
         },
     },
 });

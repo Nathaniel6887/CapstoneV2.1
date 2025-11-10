@@ -6,29 +6,33 @@ import { HTMLAttributes } from 'react';
 export default function AppearanceToggleTab({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
     const { appearance, updateAppearance } = useAppearance();
 
-    const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Light' },
-        { value: 'dark', icon: Moon, label: 'Dark' },
-        { value: 'system', icon: Monitor, label: 'System' },
+    const tabs: { value: Appearance; icon: LucideIcon; label: string; description: string }[] = [
+        { value: 'light', icon: Sun, label: 'Light', description: 'Light mode' },
+        { value: 'dark', icon: Moon, label: 'Dark', description: 'Dark mode' },
+        { value: 'system', icon: Monitor, label: 'System', description: 'System default' },
     ];
 
     return (
-        <div className={cn('inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800', className)} {...props}>
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    key={value}
-                    onClick={() => updateAppearance(value)}
-                    className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                        appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                    )}
-                >
-                    <Icon className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
-                </button>
-            ))}
+        <div className={cn('inline-flex gap-2 rounded-lg bg-muted p-1.5 shadow-sm', className)} {...props}>
+            {tabs.map(({ value, icon: Icon, label, description }) => {
+                const isActive = appearance === value;
+                return (
+                    <button
+                        key={value}
+                        onClick={() => updateAppearance(value)}
+                        className={cn(
+                            'flex flex-1 flex-col items-center gap-1.5 rounded-md px-4 py-3 transition-all duration-200',
+                            isActive
+                                ? 'bg-card text-card-foreground shadow-sm ring-1 ring-border'
+                                : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
+                        )}
+                        title={description}
+                    >
+                        <Icon className={cn('h-5 w-5 transition-transform duration-200', isActive && 'scale-110')} />
+                        <span className="text-sm font-medium">{label}</span>
+                    </button>
+                );
+            })}
         </div>
     );
 }

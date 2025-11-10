@@ -1,11 +1,11 @@
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { AlertTriangle } from 'lucide-react';
-import { BarChart2 } from 'lucide-react';
+import { AlertTriangle, BarChart2, Truck, DollarSign, TrendingUp, Package, Clock, LoaderCircle } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -28,6 +28,7 @@ export default function Dashboard() {
         products: [] as { name: string; qty: number }[],
     });
     const [upcomingDeliveries, setUpcomingDeliveries] = useState<any[]>([]);
+    const [showAllDeadStock, setShowAllDeadStock] = useState(false);
 
     useEffect(() => {
         setLoading(true);
@@ -37,7 +38,8 @@ export default function Dashboard() {
             axios.get('/user/my-sales-data?range=day'),
             axios.get('/user/orders/incoming').catch(() => ({ data: [] })),
             axios.get('/user/products/list').catch(() => ({ data: [] })),
-        ]).then(([monthRes, weekRes, todayRes, incomingRes, productsRes]) => {
+            axios.get('/user/products/dead-stock').catch(() => ({ data: [] })),
+        ]).then(([monthRes, weekRes, todayRes, incomingRes, productsRes, deadStockRes]) => {
             setMonthSales((monthRes.data || []).reduce((sum: number, sale: any) => sum + (parseFloat(sale.total) || 0), 0));
             setTodaySales((todayRes.data || []).reduce((sum: number, sale: any) => sum + (parseFloat(sale.total) || 0), 0));
             setIncomingDelivery(Array.isArray(incomingRes.data) ? incomingRes.data.length : null);
@@ -45,17 +47,12 @@ export default function Dashboard() {
             const products = productsRes.data || [];
             setLowStock(products.filter((p: any) => p.stock !== undefined && p.stock <= 5));
             
-            // Calculate dead stock from products (no sales in 7+ days)
-            const now = new Date();
-            const sevenDaysAgo = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
-            const deadStockItems = products.filter((p: any) => {
-                const lastUpdated = new Date(p.updated_at);
-                return lastUpdated < sevenDaysAgo && p.stock > 0;
-            }).map((p: any) => ({
+            // Use dead stock from API endpoint (products that haven't been sold in 7+ days)
+            const deadStockItems = (deadStockRes.data || []).map((p: any) => ({
                 sku: p.sku,
-                product: p.name,
-                qty: p.stock,
-                price: p.selling_price
+                product: p.product,
+                qty: p.qty,
+                price: p.price
             }));
             setDeadStock(deadStockItems);
 
@@ -97,159 +94,335 @@ export default function Dashboard() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-2 sm:gap-4 rounded-xl p-2 sm:p-4 overflow-x-auto">
+            <div className="space-y-6 p-4 lg:p-6">
                 {/* Metrics Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-4 sm:mb-6 lg:mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
                     {/* Incoming Delivery */}
-                    <div className="bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 shadow-md border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center transition-transform hover:scale-[1.025] hover:shadow-lg duration-150 min-h-[120px] sm:min-h-[140px]">
-                        <div className="text-sm sm:text-base font-medium text-gray-500 dark:text-gray-300 mb-1 sm:mb-2 tracking-wide text-center">Incoming Delivery</div>
-                        <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                            {loading ? <span className="animate-pulse">...</span> : incomingDelivery !== null ? incomingDelivery : 'N/A'}
-                        </div>
-                    </div>
+                    <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
+                        <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                                <CardTitle className="text-sm font-medium text-muted-foreground">Incoming Delivery</CardTitle>
+                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/30">
+                                    <Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-3xl lg:text-4xl font-bold text-blue-600 dark:text-blue-400">
+                                {loading ? (
+                                    <LoaderCircle className="h-8 w-8 animate-spin" />
+                                ) : (
+                                    incomingDelivery !== null ? incomingDelivery : 'N/A'
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
                     {/* Total Sales (Last Month) */}
-                    <div className="bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 shadow-md border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center transition-transform hover:scale-[1.025] hover:shadow-lg duration-150 min-h-[120px] sm:min-h-[140px]">
-                        <div className="text-sm sm:text-base font-medium text-gray-500 dark:text-gray-300 mb-1 sm:mb-2 tracking-wide text-center">Total Sales (Last Month)</div>
-                        <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-green-600 dark:text-green-400 flex items-center justify-center gap-1 sm:gap-2">
-                            <span className="text-xl sm:text-2xl lg:text-3xl">₱</span>{loading ? <span className="animate-pulse">...</span> : (monthSales || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </div>
-                    </div>
+                    <Card className="border-l-4 border-l-green-500 shadow-sm hover:shadow-md transition-shadow">
+                        <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                                <CardTitle className="text-sm font-medium text-muted-foreground">Total Sales (Last Month)</CardTitle>
+                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900/30">
+                                    <DollarSign className="h-5 w-5 text-green-600 dark:text-green-400" />
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-3xl lg:text-4xl font-bold text-green-600 dark:text-green-400">
+                                {loading ? (
+                                    <LoaderCircle className="h-8 w-8 animate-spin" />
+                                ) : (
+                                    <>₱{(monthSales || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
                     {/* Today's Money */}
-                    <div className="bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 shadow-md border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center transition-transform hover:scale-[1.025] hover:shadow-lg duration-150 min-h-[120px] sm:min-h-[140px]">
-                        <div className="text-sm sm:text-base font-medium text-gray-500 dark:text-gray-300 mb-1 sm:mb-2 tracking-wide text-center">Today's Money</div>
-                        <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1 sm:gap-2">
-                            <span className="text-xl sm:text-2xl lg:text-3xl">₱</span>{loading ? <span className="animate-pulse">...</span> : (todaySales || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </div>
-                    </div>
+                    <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
+                        <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                                <CardTitle className="text-sm font-medium text-muted-foreground">Today's Money</CardTitle>
+                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+                                    <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-3xl lg:text-4xl font-bold text-emerald-600 dark:text-emerald-400">
+                                {loading ? (
+                                    <LoaderCircle className="h-8 w-8 animate-spin" />
+                                ) : (
+                                    <>₱{(todaySales || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
                 {/* Top Selling Products & Upcoming Deliveries Side by Side */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6 lg:mb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                     {/* Top Selling Products Card */}
-                    <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-6 shadow border border-gray-100 dark:border-gray-700">
-                        <div className="text-base sm:text-lg font-bold mb-3 sm:mb-4">Top Selling Products</div>
-                        {loading ? (
-                            <div className="text-gray-500 text-sm text-center py-8">Loading...</div>
-                        ) : weekStats && weekStats.topProduct ? (
-                            <ul className="divide-y divide-gray-200">
-                                {[weekStats.topProduct, ...weekStats.products].slice(0, 5).map((p, idx) => (
-                                    <li key={p.name || idx} className="flex justify-between py-2 sm:py-3">
-                                        <span className="font-medium text-gray-700 dark:text-gray-200 text-sm sm:text-base truncate pr-2">{idx + 1}. {p.name || 'Unknown Product'}</span>
-                                        <span className="font-bold text-indigo-700 dark:text-indigo-400 text-sm sm:text-base flex-shrink-0">{p.qty || 0}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <div className="text-gray-400 text-base text-center py-8">No top selling products this week.</div>
-                        )}
-                    </div>
+                    <Card className="shadow-sm">
+                        <CardHeader>
+                            <div className="flex items-center gap-2">
+                                <Package className="h-5 w-5 text-primary" />
+                                <CardTitle>Top Selling Products</CardTitle>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {loading ? (
+                                <div className="flex items-center justify-center py-8">
+                                    <LoaderCircle className="h-6 w-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : weekStats && weekStats.topProduct ? (
+                                <ul className="space-y-2">
+                                    {[weekStats.topProduct, ...weekStats.products].slice(0, 5).map((p, idx) => (
+                                        <li key={p.name || idx} className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+                                            <div className="flex items-center gap-3">
+                                                <Badge variant="secondary" className="w-6 h-6 flex items-center justify-center p-0 text-xs">
+                                                    {idx + 1}
+                                                </Badge>
+                                                <span className="font-medium text-sm truncate">{p.name || 'Unknown Product'}</span>
+                                            </div>
+                                            <Badge variant="outline" className="font-semibold">{p.qty || 0} sold</Badge>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <div className="text-center py-8 text-muted-foreground">No top selling products this week.</div>
+                            )}
+                        </CardContent>
+                    </Card>
                     {/* Upcoming Deliveries Card */}
-                    <div className="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-6 shadow border border-gray-100 dark:border-gray-700">
-                        <div className="text-base sm:text-lg font-bold mb-3 sm:mb-4">Upcoming Deliveries</div>
-                        {loading ? (
-                            <div className="text-gray-500 text-sm text-center py-8">Loading...</div>
-                        ) : upcomingDeliveries.length === 0 ? (
-                            <div className="text-gray-400 text-base text-center py-8">No upcoming deliveries.</div>
-                        ) : (
-                            <ul className="space-y-4">
-                                {upcomingDeliveries.map((delivery, idx) => (
-                                    <li key={delivery.id || idx} className="flex items-start">
-                                        {/* Time */}
-                                        <div className="w-16 sm:w-20 flex-shrink-0 text-right pr-2 text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">
-                                            {delivery.time || 'N/A'}
-                                        </div>
-                                        {/* Timeline indicator */}
-                                        <div className="flex flex-col items-center mr-2 sm:mr-3">
-                                            <span className={`w-2 h-2 sm:w-3 sm:h-3 rounded-full border-2 ${delivery.status === 'delivered' ? 'border-green-400 bg-green-100' : delivery.status === 'pending' ? 'border-blue-400 bg-blue-100' : 'border-yellow-400 bg-yellow-100'}`}></span>
-                                            {idx !== upcomingDeliveries.length - 1 && <span className="w-px h-6 sm:h-8 bg-gray-300"></span>}
-                                        </div>
-                                        {/* Details */}
-                                        <div className="flex-1 text-xs sm:text-sm">
-                                            <span className="font-semibold">{delivery.title || 'Delivery Scheduled'}</span>
-                                            {delivery.details && <div className="text-gray-500">{delivery.details}</div>}
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
+                    <Card className="shadow-sm">
+                        <CardHeader>
+                            <div className="flex items-center gap-2">
+                                <Clock className="h-5 w-5 text-primary" />
+                                <CardTitle>Upcoming Deliveries</CardTitle>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {loading ? (
+                                <div className="flex items-center justify-center py-8">
+                                    <LoaderCircle className="h-6 w-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : upcomingDeliveries.length === 0 ? (
+                                <div className="text-center py-8 text-muted-foreground">No upcoming deliveries.</div>
+                            ) : (
+                                <ul className="space-y-4">
+                                    {upcomingDeliveries.map((delivery: any, idx) => {
+                                        // Format the expected delivery date
+                                        const expectedDate = delivery.expected_delivery_date 
+                                            ? new Date(delivery.expected_delivery_date).toLocaleDateString('en-US', { 
+                                                month: 'short', 
+                                                day: 'numeric', 
+                                                year: 'numeric' 
+                                            })
+                                            : null;
+                                        
+                                        // Format the order date
+                                        const orderDate = delivery.order_date 
+                                            ? new Date(delivery.order_date).toLocaleDateString('en-US', { 
+                                                month: 'short', 
+                                                day: 'numeric', 
+                                                year: 'numeric' 
+                                            })
+                                            : null;
+                                        
+                                        // Get delivery title from order number or product name
+                                        const deliveryTitle = delivery.order_number 
+                                            ? `Order ${delivery.order_number}` 
+                                            : delivery.product_name || delivery.title || 'Delivery Scheduled';
+                                        
+                                        // Get delivery details
+                                        const deliveryDetails = delivery.product_name 
+                                            ? `${delivery.product_name}${delivery.quantity ? ` (Qty: ${delivery.quantity})` : ''}`
+                                            : delivery.details || '';
+                                        
+                                        return (
+                                            <li key={delivery.id || delivery.order_number || idx} className="flex items-start gap-3">
+                                                <div className="flex flex-col items-center pt-0.5">
+                                                    <div className={`w-2 h-2 rounded-full ${
+                                                        delivery.status === 'arrived' || delivery.status === 'delivered' ? 'bg-green-500' : 
+                                                        delivery.status === 'pending' ? 'bg-blue-500' : 
+                                                        delivery.status === 'shipped' ? 'bg-purple-500' :
+                                                        'bg-yellow-500'
+                                                    }`}></div>
+                                                    {idx !== upcomingDeliveries.length - 1 && (
+                                                        <div className="w-px h-8 bg-border mt-1"></div>
+                                                    )}
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="font-medium text-sm">{deliveryTitle}</p>
+                                                            {deliveryDetails && (
+                                                                <p className="text-xs text-muted-foreground mt-1">{deliveryDetails}</p>
+                                                            )}
+                                                            {orderDate && (
+                                                                <p className="text-xs text-muted-foreground mt-0.5">Ordered: {orderDate}</p>
+                                                            )}
+                                                        </div>
+                                                        <div className="text-right">
+                                                            {expectedDate && (
+                                                                <span className="text-xs font-semibold text-primary whitespace-nowrap block">
+                                                                    {expectedDate}
+                                                                </span>
+                                                            )}
+                                                            {delivery.status && (
+                                                                <Badge 
+                                                                    variant="outline" 
+                                                                    className={`text-xs mt-1 ${
+                                                                        delivery.status === 'arrived' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                                                                        delivery.status === 'shipped' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
+                                                                        delivery.status === 'pending' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                                                                        'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
+                                                                    }`}
+                                                                >
+                                                                    {delivery.status.charAt(0).toUpperCase() + delivery.status.slice(1)}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
                 </div>
                 {/* Bottom Cards Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
                     {/* Low Stock Alerts */}
-                    <div className="bg-yellow-50 border-l-4 border-yellow-400 rounded-xl shadow p-3 sm:p-5 flex flex-col min-h-[200px] sm:min-h-[240px]">
-                        <div className="flex items-center gap-2 mb-1">
-                            <AlertTriangle className="text-yellow-700 w-4 h-4" />
-                            <span className="font-semibold text-yellow-800 text-sm sm:text-base">Low Stock Alerts</span>
-                            <span className="ml-2 rounded-full bg-yellow-200 text-yellow-800 font-bold px-2 py-0.5 text-sm sm:text-base">{loading ? '...' : lowStock.length}</span>
-                        </div>
-                        {loading ? (
-                            <div className="text-gray-500 mt-2 text-sm">Loading...</div>
-                        ) : lowStock.length === 0 ? (
-                            <div className="text-gray-500 mt-2 text-sm">No low stock alerts.</div>
-                        ) : (
-                            <div className="mt-1 text-xs text-yellow-900 w-full">
-                                {lowStock.map((p: any, idx: number) => (
-                                    <div key={p.id || idx} className="mb-1">
-                                        <span className="font-medium">{p.name || 'Unknown Product'}</span> <span className="font-semibold">({p.stock || 0})</span>
-                                    </div>
-                                ))}
+                    <Card className="border-l-4 border-l-yellow-500 shadow-sm">
+                        <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <AlertTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+                                    <CardTitle className="text-base">Low Stock Alerts</CardTitle>
+                                </div>
+                                <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300">
+                                    {loading ? '...' : lowStock.length}
+                                </Badge>
                             </div>
-                        )}
-                    </div>
+                        </CardHeader>
+                        <CardContent>
+                            {loading ? (
+                                <div className="flex items-center justify-center py-4">
+                                    <LoaderCircle className="h-5 w-5 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : lowStock.length === 0 ? (
+                                <div className="text-center py-4 text-muted-foreground text-sm">No low stock alerts.</div>
+                            ) : (
+                                <ul className="space-y-2">
+                                    {lowStock.map((p: any, idx: number) => (
+                                        <li key={p.id || idx} className="flex items-center justify-between py-2 px-3 rounded-lg bg-yellow-50 dark:bg-yellow-900/10">
+                                            <span className="font-medium text-sm">{p.name || 'Unknown Product'}</span>
+                                            <Badge variant="outline" className="bg-yellow-100 dark:bg-yellow-900/30">
+                                                {p.stock || 0} left
+                                            </Badge>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
                     {/* Dead Stocks */}
-                    <div className="bg-red-50 border-l-4 border-red-400 rounded-xl shadow p-3 sm:p-5 flex flex-col min-h-[200px] sm:min-h-[240px]">
-                        <div className="flex items-center gap-2 mb-1">
-                            <span className="text-xl sm:text-2xl text-red-700 font-bold">&#8212;</span>
-                            <span className="font-semibold text-red-800 text-sm sm:text-base">Dead Stocks</span>
-                            <span className="ml-2 rounded-full bg-red-200 text-red-800 font-bold px-2 py-0.5 text-sm sm:text-base">{loading ? '...' : deadStock.length}</span>
-                        </div>
-                        <div className="text-xs sm:text-sm text-red-700 mb-2">No sales in 7+ days</div>
-                        {loading ? (
-                            <div className="text-gray-500 mt-2 text-sm">Loading...</div>
-                        ) : deadStock.length === 0 ? (
-                            <div className="text-gray-500 mt-2 text-sm">No dead stocks.</div>
-                        ) : (
-                            <div className="flex flex-col gap-2 w-full">
-                                {deadStock.map((p: any, idx: number) => (
-                                    <div key={p.sku || idx} className="rounded-lg bg-red-100 p-2 sm:p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                                        <div>
-                                            <div className="font-semibold text-red-800 text-sm sm:text-base">{p.product || 'Unknown Product'}</div>
-                                            <div className="text-xs text-red-700">SKU: {p.sku || 'N/A'}</div>
-                                        </div>
-                                        <div className="flex flex-col items-end sm:items-center sm:flex-row sm:gap-4 mt-2 sm:mt-0">
-                                            <div className="font-bold text-base sm:text-lg text-red-700">{p.qty || 0} <span className="font-normal text-sm sm:text-base">in stock</span></div>
-                                            <div className="text-xs text-red-700">₱{Number(p.price || 0).toFixed(2)}</div>
-                                        </div>
-                                    </div>
-                                ))}
+                    <Card className="border-l-4 border-l-red-500 shadow-sm">
+                        <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Package className="h-5 w-5 text-red-600 dark:text-red-400" />
+                                    <CardTitle className="text-base">Dead Stocks</CardTitle>
+                                </div>
+                                <Badge variant="secondary" className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                                    {loading ? '...' : deadStock.length}
+                                </Badge>
                             </div>
-                        )}
-                    </div>
-                    {/* Weekly Stats */}
-                    <div className="bg-indigo-50 border-l-4 border-indigo-400 rounded-xl shadow p-3 sm:p-5 flex flex-col min-h-[200px] sm:min-h-[240px]">
-                        <div className="flex items-center gap-2 mb-1">
-                            <BarChart2 className="text-indigo-700 w-4 h-4" />
-                            <span className="font-semibold text-indigo-800 text-sm sm:text-base">Weekly Stats</span>
-                        </div>
-                        {loading ? (
-                            <div className="text-gray-500 mt-2 text-sm">Loading...</div>
-                        ) : (
-                            <>
-                                <div className="text-xs sm:text-sm text-indigo-700 mb-2">Total Sales: <span className="font-bold">₱{(weekStats.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-                                <div className="text-xs sm:text-sm text-indigo-700 mb-2">Top Product: <span className="font-bold">{weekStats.topProduct ? `${weekStats.topProduct.name || 'Unknown Product'} (${weekStats.topProduct.qty || 0})` : 'N/A'}</span></div>
-                                <div className="text-xs text-indigo-700 font-semibold mb-1">Other Products Sold:</div>
-                                {weekStats.products.length === 0 ? (
-                                    <div className="text-gray-500 text-xs">No other products sold this week.</div>
-                                ) : (
-                                    <ul className="list-disc pl-4">
-                                                                        {weekStats.products.map((p, idx) => (
-                                    <li key={p.name || idx} className="text-xs">{p.name || 'Unknown Product'} <span className="font-semibold">({p.qty || 0})</span></li>
-                                ))}
+                            <CardDescription className="text-xs">No sales in 7+ days</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {loading ? (
+                                <div className="flex items-center justify-center py-4">
+                                    <LoaderCircle className="h-5 w-5 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : deadStock.length === 0 ? (
+                                <div className="text-center py-4 text-muted-foreground text-sm">No dead stocks.</div>
+                            ) : (
+                                <>
+                                    <ul className="space-y-2">
+                                        {(showAllDeadStock ? deadStock : deadStock.slice(0, 5)).map((p: any, idx: number) => (
+                                            <li key={p.sku || idx} className="rounded-lg bg-red-50 dark:bg-red-900/10 p-3">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="font-semibold text-sm text-red-900 dark:text-red-100 truncate">{p.product || 'Unknown Product'}</p>
+                                                        <p className="text-xs text-red-700 dark:text-red-300">SKU: {p.sku || 'N/A'}</p>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <p className="font-bold text-sm text-red-700 dark:text-red-300">{p.qty || 0} in stock</p>
+                                                        <p className="text-xs text-red-600 dark:text-red-400">₱{Number(p.price || 0).toFixed(2)}</p>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        ))}
                                     </ul>
-                                )}
-                            </>
-                        )}
-                    </div>
+                                    {deadStock.length > 5 && (
+                                        <button
+                                            onClick={() => setShowAllDeadStock(!showAllDeadStock)}
+                                            className="mt-3 text-xs text-red-700 dark:text-red-300 hover:underline font-medium"
+                                        >
+                                            {showAllDeadStock ? 'Show less' : `Show all (${deadStock.length})`}
+                                        </button>
+                                    )}
+                                </>
+                            )}
+                        </CardContent>
+                    </Card>
+                    {/* Weekly Stats */}
+                    <Card className="border-l-4 border-l-indigo-500 shadow-sm">
+                        <CardHeader className="pb-3">
+                            <div className="flex items-center gap-2">
+                                <BarChart2 className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                                <CardTitle className="text-base">Weekly Stats</CardTitle>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {loading ? (
+                                <div className="flex items-center justify-center py-4">
+                                    <LoaderCircle className="h-5 w-5 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    <div>
+                                        <p className="text-xs text-muted-foreground mb-1">Total Sales</p>
+                                        <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300">
+                                            ₱{(weekStats.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground mb-1">Top Product</p>
+                                        <p className="text-sm font-semibold">
+                                            {weekStats.topProduct ? `${weekStats.topProduct.name || 'Unknown Product'} (${weekStats.topProduct.qty || 0})` : 'N/A'}
+                                        </p>
+                                    </div>
+                                    {weekStats.products.length > 0 && (
+                                        <div>
+                                            <p className="text-xs text-muted-foreground mb-2">Other Products Sold</p>
+                                            <ul className="space-y-1">
+                                                {weekStats.products.map((p, idx) => (
+                                                    <li key={p.name || idx} className="text-xs flex items-center justify-between">
+                                                        <span className="truncate">{p.name || 'Unknown Product'}</span>
+                                                        <Badge variant="outline" className="ml-2 text-xs">{p.qty || 0}</Badge>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
         </AppLayout>

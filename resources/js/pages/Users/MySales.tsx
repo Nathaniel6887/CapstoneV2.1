@@ -15,6 +15,7 @@ const FILTERS = [
   { label: 'This Year', value: 'year' },
 ];
 
+
 interface Sale {
   id: number;
   total: number;

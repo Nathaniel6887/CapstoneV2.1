@@ -24,19 +24,19 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                     <UserInfo user={user} showEmail={true} />
                 </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
+            <DropdownMenuSeparator className="bg-gradient-to-r from-transparent via-indigo-200 to-transparent dark:via-indigo-700" />
             <DropdownMenuGroup>
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem asChild className="hover:bg-blue-100/50 dark:hover:bg-blue-900/30 focus:bg-blue-100/50 dark:focus:bg-blue-900/30 text-indigo-700 dark:text-indigo-300">
                     <Link className="block w-full" href={route('profile.edit')} as="button" prefetch onClick={cleanup}>
-                        <Settings className="mr-2" />
+                        <Settings className="mr-2 text-blue-600 dark:text-blue-400" />
                         Settings
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
+            <DropdownMenuSeparator className="bg-gradient-to-r from-transparent via-purple-200 to-transparent dark:via-purple-700" />
+            <DropdownMenuItem asChild className="hover:bg-red-100/50 dark:hover:bg-red-900/30 focus:bg-red-100/50 dark:focus:bg-red-900/30 text-red-700 dark:text-red-300">
                 <Link className="block w-full" method="post" href={route('logout')} as="button" onClick={handleLogout}>
-                    <LogOut className="mr-2" />
+                    <LogOut className="mr-2 text-red-600 dark:text-red-400" />
                     Log out
                 </Link>
             </DropdownMenuItem>

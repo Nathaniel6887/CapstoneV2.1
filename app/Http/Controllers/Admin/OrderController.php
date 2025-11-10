@@ -45,9 +45,57 @@ class OrderController extends Controller
     }
 
     /**
+     * Create bulk orders (multiple products for a single supplier)
+     */
+    public function storeBulk(Request $request)
+    {
+        $request->validate([
+            'supplier_id' => 'required|exists:suppliers,id',
+            'expected_delivery_date' => 'required|date|after:today',
+            'notes' => 'nullable|string|max:500',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_name' => 'required|string|max:255',
+            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.unit_price' => 'required|numeric|min:0',
+        ]);
+
+        $orders = [];
+        $baseOrderCount = Order::whereDate('created_at', today())->count();
+        
+        foreach ($request->items as $index => $item) {
+            // Generate unique order number for each item
+            $orderNumber = 'ORD-' . date('Ymd') . '-' . str_pad($baseOrderCount + $index + 1, 4, '0', STR_PAD_LEFT);
+
+            $order = Order::create([
+                'order_number' => $orderNumber,
+                'supplier_id' => $request->supplier_id,
+                'product_id' => $item['product_id'],
+                'product_name' => $item['product_name'],
+                'quantity' => $item['quantity'],
+                'unit_price' => $item['unit_price'],
+                'total_amount' => $item['quantity'] * $item['unit_price'],
+                'order_date' => now(),
+                'expected_delivery_date' => $request->expected_delivery_date,
+                'notes' => $request->notes,
+                'status' => 'pending',
+            ]);
+
+            $orders[] = $order;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bulk order created successfully',
+            'orders' => $orders,
+            'count' => count($orders)
+        ]);
+    }
+
+    /**
      * Update the status of an order
      */
-    public function updateStatus(Request $request): RedirectResponse
+    public function updateStatus(Request $request)
     {
         $request->validate([
             'order_id' => 'required|integer|exists:orders,id',
@@ -72,6 +120,15 @@ class OrderController extends Controller
                     $product->save();
                 }
             }
+        }
+
+        // Return JSON response for AJAX requests, otherwise redirect back
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Order status updated successfully.',
+                'order' => $order->load('supplier'),
+            ]);
         }
 
         return back()->with('success', 'Order status updated successfully.');

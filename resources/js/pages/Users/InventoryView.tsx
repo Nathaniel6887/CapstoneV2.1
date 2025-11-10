@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import axios from 'axios';
 import { useAppearance } from '@/hooks/use-appearance';
+import { LayoutGrid, Table2 } from 'lucide-react';
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/user/dashboard' },
@@ -41,6 +42,7 @@ export default function InventoryView() {
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editProductId, setEditProductId] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [form, setForm] = useState({
     name: '',
     sku: '',
@@ -93,84 +95,167 @@ export default function InventoryView() {
         </div>
 
         {/* Search */}
-        <div className="max-w-md">
-          <Input
-            placeholder="Search products by name or SKU..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="text-sm sm:text-base"
-          />
+        <div className="flex justify-between items-end gap-4">
+          <div className="max-w-md flex-1">
+            <Input
+              placeholder="Search products by name or SKU..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="text-sm sm:text-base"
+            />
+          </div>
+          <div className="flex gap-1 border rounded-md p-1 bg-white dark:bg-gray-800">
+            <Button
+              variant={viewMode === 'card' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('card')}
+              className="h-8"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'table' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('table')}
+              className="h-8"
+            >
+              <Table2 className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
-        {/* Products Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-          {filteredProducts.map(product => {
-            const stockStatus = getStockStatus(product.stock);
-            return (
-              <div key={product.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-3 sm:p-4 lg:p-6 hover:shadow-lg transition-shadow">
-                <div className="flex justify-between items-start mb-2 sm:mb-3">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-base sm:text-lg text-gray-800 dark:text-white truncate">{product.name}</h3>
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-300">SKU: {product.sku}</p>
-                    <p className="text-xs sm:text-sm text-gray-400 dark:text-gray-500">Barcode: {product.barcode || 'N/A'}</p>
-                  </div>
-                  {isBookKeeper && (
-                    <div className="ml-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setEditProductId(product.id);
-                          setForm({
-                            name: product.name,
-                            sku: product.sku,
-                            cost_price: String(product.cost_price ?? ''),
-                            selling_price: String(product.selling_price ?? ''),
-                            stock: String(product.stock ?? ''),
-                          });
-                          setEditOpen(true);
-                        }}
-                      >
-                        Update
-                      </Button>
+        {viewMode === 'card' ? (
+          /* Products Grid */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+            {filteredProducts.map(product => {
+              const stockStatus = getStockStatus(product.stock);
+              return (
+                <div key={product.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-3 sm:p-4 lg:p-6 hover:shadow-lg transition-shadow">
+                  <div className="flex justify-between items-start mb-2 sm:mb-3">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-base sm:text-lg text-gray-800 dark:text-white truncate">{product.name}</h3>
+                      <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-300">SKU: {product.sku}</p>
+                      <p className="text-xs sm:text-sm text-gray-400 dark:text-gray-500">Barcode: {product.barcode || 'N/A'}</p>
                     </div>
-                  )}
-                </div>
+                    {isBookKeeper && (
+                      <div className="ml-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setEditProductId(product.id);
+                            setForm({
+                              name: product.name,
+                              sku: product.sku,
+                              cost_price: String(product.cost_price ?? ''),
+                              selling_price: String(product.selling_price ?? ''),
+                              stock: String(product.stock ?? ''),
+                            });
+                            setEditOpen(true);
+                          }}
+                        >
+                          Update
+                        </Button>
+                      </div>
+                    )}
+                  </div>
 
-                <div className="space-y-1 sm:space-y-2 mb-3 sm:mb-4">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Cost Price:</span>
-                    <span className="font-medium text-xs sm:text-sm">₱{product.cost_price}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Selling Price:</span>
-                    <span className="font-medium text-green-600 text-xs sm:text-sm">₱{product.selling_price}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Stock:</span>
-                    <span className="font-medium text-xs sm:text-sm">{product.stock}</span>
-                  </div>
-                  {product.supplier && (
+                  <div className="space-y-1 sm:space-y-2 mb-3 sm:mb-4">
                     <div className="flex justify-between">
-                      <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Supplier:</span>
-                      <span className="font-medium text-blue-600 dark:text-blue-400 text-xs sm:text-sm truncate">{product.supplier.name}</span>
+                      <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Cost Price:</span>
+                      <span className="font-medium text-xs sm:text-sm">₱{product.cost_price}</span>
                     </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Selling Price:</span>
+                      <span className="font-medium text-green-600 text-xs sm:text-sm">₱{product.selling_price}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Stock:</span>
+                      <span className="font-medium text-xs sm:text-sm">{product.stock}</span>
+                    </div>
+                    {product.supplier && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">Supplier:</span>
+                        <span className="font-medium text-blue-600 dark:text-blue-400 text-xs sm:text-sm truncate">{product.supplier.name}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${stockStatus.color} dark:bg-opacity-30`}>
+                    {stockStatus.status}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          /* Products Table */
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="bg-gray-50 dark:bg-gray-800/60">
+                  <tr>
+                    <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Product Name</th>
+                    <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">SKU</th>
+                    <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Barcode</th>
+                    <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Cost Price</th>
+                    <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Selling Price</th>
+                    <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Stock</th>
+                    <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Status</th>
+                    {isBookKeeper && (
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Actions</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {filteredProducts.map(product => {
+                    const stockStatus = getStockStatus(product.stock);
+                    return (
+                      <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                        <td className="px-4 py-3 text-gray-900 dark:text-gray-100">{product.name}</td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{product.sku}</td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{product.barcode || 'N/A'}</td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">₱{product.cost_price}</td>
+                        <td className="px-4 py-3 text-green-600 dark:text-green-400 font-medium">₱{product.selling_price}</td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{product.stock}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${stockStatus.color} dark:bg-opacity-30`}>
+                            {stockStatus.status}
+                          </span>
+                        </td>
+                        {isBookKeeper && (
+                          <td className="px-4 py-3">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setEditProductId(product.id);
+                                setForm({
+                                  name: product.name,
+                                  sku: product.sku,
+                                  cost_price: String(product.cost_price ?? ''),
+                                  selling_price: String(product.selling_price ?? ''),
+                                  stock: String(product.stock ?? ''),
+                                });
+                                setEditOpen(true);
+                              }}
+                            >
+                              Update
+                            </Button>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                  {filteredProducts.length === 0 && (
+                    <tr>
+                      <td colSpan={isBookKeeper ? 8 : 7} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                        No products found
+                      </td>
+                    </tr>
                   )}
-                </div>
-
-                <div className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${stockStatus.color} dark:bg-opacity-30`}>
-                  {stockStatus.status}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {filteredProducts.length === 0 && (
-          <div className="text-center py-8 sm:py-12">
-            <div className="text-gray-500 dark:text-gray-300 text-base sm:text-lg">No products found</div>
-            <div className="text-gray-400 dark:text-gray-500 text-xs sm:text-sm mt-2">
-              {searchTerm ? 'Try adjusting your search terms' : 'No products available'}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import AppLayout from '@/layouts/app-layout';
-import { Head, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import Barcode from 'react-barcode';
 import { useAppearance } from '@/hooks/use-appearance';
+import AppLayout from '@/layouts/app-layout';
+import { Head, useForm } from '@inertiajs/react';
+import React, { useEffect, useState } from 'react';
+import Barcode from 'react-barcode';
+import { Table2, LayoutGrid, Plus, X } from 'lucide-react';
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/admin/dashboard' },
@@ -43,6 +44,7 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
 
   // Automatically follow system appearance
   useAppearance();
@@ -127,6 +129,15 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
     setEditingProduct(null);
   };
 
+  // Filter products based on search term
+  const filteredProducts = inventoryProducts.filter(product => {
+    if (!searchTerm) return true;
+    const search = searchTerm.toLowerCase();
+    return product.name.toLowerCase().includes(search) ||
+           product.sku.toLowerCase().includes(search) ||
+           product.supplier?.name.toLowerCase().includes(search);
+  });
+
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title="Inventory Management" />
@@ -134,30 +145,53 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold dark:text-white">Inventory Management</h1>
           <div className="flex gap-2">
-            <Button 
-              variant="outline" 
-              onClick={fetchInventoryData}
-              disabled={loading}
-            >
-              {loading ? '🔄 Refreshing...' : '🔄 Refresh'}
-            </Button>
-            <Button onClick={handleAddProduct}>
-              {showForm ? 'Cancel' : 'Add New Product'}
+            <Button onClick={handleAddProduct} className="inline-flex items-center gap-2">
+              {showForm ? (
+                <>
+                  <X className="w-4 h-4" />
+                  <span className="hidden sm:inline">Cancel</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4" />
+                  <span className="hidden sm:inline">Add New Product</span>
+                </>
+              )}
             </Button>
           </div>
         </div>
 
         {/* Search Bar */}
-        <div className="max-w-md">
-          <Label htmlFor="search">Search Products</Label>
-          <Input 
-            id="search" 
-            type="text"
-            placeholder="Search by name, SKU, or supplier..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="mt-1"
-          />
+        <div className="flex justify-between items-end gap-4">
+          <div className="max-w-md flex-1">
+            <Label htmlFor="search">Search Products</Label>
+            <Input 
+              id="search" 
+              type="text"
+              placeholder="Search by name, SKU, or supplier..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div className="flex gap-1 border rounded-md p-1 bg-white dark:bg-gray-800">
+            <Button
+              variant={viewMode === 'card' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('card')}
+              className="h-8"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'table' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('table')}
+              className="h-8"
+            >
+              <Table2 className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {showForm && (
@@ -226,49 +260,101 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
             <p className="text-gray-600 dark:text-gray-300">Loading inventory data...</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {inventoryProducts.filter(product => {
-              if (!searchTerm) return true;
-              const search = searchTerm.toLowerCase();
-              return product.name.toLowerCase().includes(search) ||
-                     product.sku.toLowerCase().includes(search) ||
-                     product.supplier?.name.toLowerCase().includes(search);
-            }).map(product => (
-            <div key={product.id} className="bg-white dark:bg-gray-800 rounded shadow p-6 flex flex-col justify-between h-full">
-              <div>
-                <div className="flex justify-between items-start mb-2">
+          <>
+            {viewMode === 'card' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredProducts.map(product => (
+                <div key={product.id} className="bg-white dark:bg-gray-800 rounded shadow p-6 flex flex-col justify-between h-full">
                   <div>
-                    <h2 className="font-semibold text-lg dark:text-white">{product.name}</h2>
-                    <div className="text-xs text-gray-500 dark:text-gray-300">SKU: {product.sku}</div>
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <h2 className="font-semibold text-lg dark:text-white">{product.name}</h2>
+                        <div className="text-xs text-gray-500 dark:text-gray-300">SKU: {product.sku}</div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" onClick={() => handleEdit(product)}>Edit</Button>
+                      </div>
+                    </div>
+                    {product.supplier && (
+                      <div className="text-xs text-blue-600 dark:text-blue-400 mb-2">
+                        📦 Supplier: {product.supplier.name}
+                      </div>
+                    )}
+                    <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
+                      <span className="font-medium">Supplier:</span> {product.supplier ? product.supplier.name : '-'}
+                    </div>
+                    <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
+                      <span className="font-medium">Cost Price:</span> ₱{product.cost_price}
+                    </div>
+                    <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
+                      <span className="font-medium">Selling Price:</span> ₱{product.selling_price}
+                    </div>
+                    <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
+                      <span className="font-medium">Stock:</span> {product.stock}
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => handleEdit(product)}>Edit</Button>
+                  <div className="mt-4 flex justify-center">
+                    {product.barcode ? <Barcode value={product.barcode} width={2} height={50} fontSize={14} /> : '-'}
                   </div>
                 </div>
-                {product.supplier && (
-                  <div className="text-xs text-blue-600 dark:text-blue-400 mb-2">
-                    📦 Supplier: {product.supplier.name}
-                  </div>
-                )}
-                <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
-                  <span className="font-medium">Supplier:</span> {product.supplier ? product.supplier.name : '-'}
-                </div>
-                <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
-                  <span className="font-medium">Cost Price:</span> ₱{product.cost_price}
-                </div>
-                <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
-                  <span className="font-medium">Selling Price:</span> ₱{product.selling_price}
-                </div>
-                <div className="text-sm text-gray-700 dark:text-gray-200 mb-2">
-                  <span className="font-medium">Stock:</span> {product.stock}
+              ))}
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-gray-800 rounded shadow overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-sm bg-white dark:bg-gray-800">
+                    <thead className="bg-gray-50 dark:bg-gray-800/60">
+                      <tr>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Product Name</th>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">SKU</th>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Supplier</th>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Cost Price</th>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Selling Price</th>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Stock</th>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Barcode</th>
+                        <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                      {filteredProducts.map(product => (
+                        <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                          <td className="px-4 py-3 text-gray-900 dark:text-gray-100">{product.name}</td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{product.sku}</td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                            {product.supplier ? product.supplier.name : '-'}
+                          </td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-gray-300">₱{product.cost_price}</td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-gray-300">₱{product.selling_price}</td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{product.stock}</td>
+                          <td className="px-4 py-3">
+                            {product.barcode ? (
+                              <div className="flex justify-center">
+                                <Barcode value={product.barcode} width={1.5} height={40} fontSize={12} />
+                              </div>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <Button size="sm" variant="outline" onClick={() => handleEdit(product)}>
+                              Edit
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredProducts.length === 0 && (
+                        <tr>
+                          <td colSpan={8} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                            No products found
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-              <div className="mt-4 flex justify-center">
-                {product.barcode ? <Barcode value={product.barcode} width={2} height={50} fontSize={14} /> : '-'}
-              </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </>
         )}
 
       </div>

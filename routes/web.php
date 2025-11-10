@@ -24,6 +24,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return Inertia::render('Admin/SalesAndReporting');
         })->name('admin.sales-and-reporting');
 
+        Route::get('admin/sales-management', function () {
+            return Inertia::render('Admin/SalesManagement');
+        })->name('admin.sales-management');
+
         // Supplier Management
         Route::get('admin/supplier-management', function () {
             return Inertia::render('Admin/SupplierManagement', [
@@ -33,6 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Order Management
         Route::post('admin/orders', [App\Http\Controllers\Admin\OrderController::class, 'store'])->name('admin.orders.store');
+        Route::post('admin/orders/bulk', [App\Http\Controllers\Admin\OrderController::class, 'storeBulk'])->name('admin.orders.store-bulk');
         Route::put('admin/orders/update-status', [App\Http\Controllers\Admin\OrderController::class, 'updateStatus'])->name('admin.orders.update-status');
         Route::get('admin/suppliers/{supplier}/orders', [App\Http\Controllers\Admin\OrderController::class, 'getSupplierOrders'])->name('admin.suppliers.orders');
         Route::get('admin/orders/all', [App\Http\Controllers\Admin\OrderController::class, 'getAllOrders'])->name('admin.orders.all');
@@ -131,8 +136,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         })->name('user.help');
 
         Route::get('user/products/list', [App\Http\Controllers\User\ProductController::class, 'getProducts'])->name('user.products.list');
+        Route::get('user/products/dead-stock', [App\Http\Controllers\User\ProductController::class, 'getDeadStockProducts'])->name('user.products.dead-stock');
         Route::put('user/products/{product}', [App\Http\Controllers\User\ProductController::class, 'update'])->name('user.products.update');
         Route::post('user/sales', [App\Http\Controllers\User\SaleController::class, 'store'])->name('user.sales.store');
+        Route::get('user/orders/incoming', [App\Http\Controllers\User\OrderController::class, 'getIncomingOrders'])->name('user.orders.incoming');
     });
 
     // Default dashboard route (redirects based on role)

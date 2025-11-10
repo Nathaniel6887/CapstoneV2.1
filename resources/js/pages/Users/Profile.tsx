@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Edit, Save, X, User, Mail, Phone, MapPin, Briefcase, Calendar, Clock } from 'lucide-react';
+import { Edit, Save, X, User, Mail, Phone, MapPin, Briefcase, Calendar, Clock, CheckCircle2 } from 'lucide-react';
 import { useAppearance } from '@/hooks/use-appearance';
+import { Transition } from '@headlessui/react';
  
 
 const breadcrumbs = [
@@ -56,68 +57,68 @@ export default function Profile() {
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title="Profile" />
-      <div className="p-2 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 lg:space-y-8 bg-gray-50 dark:bg-gray-900 min-h-screen">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
-          <h1 className="text-xl sm:text-2xl font-bold dark:text-white">My Profile</h1>
+      <div className="space-y-6 p-4 lg:p-6">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold">My Profile</h1>
+            <p className="text-sm text-muted-foreground mt-1">Manage your personal information and account details</p>
+          </div>
           {!isEditing && (
-            <Button onClick={() => setIsEditing(true)} variant="outline" className="flex items-center gap-2 text-sm sm:text-base">
+            <Button onClick={() => setIsEditing(true)} variant="outline" className="gap-2">
               <Edit className="h-4 w-4" />
               Edit Profile
             </Button>
           )}
         </div>
 
-        <Card className="w-full bg-white dark:bg-gray-800">
-          <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
-            {/* Profile Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center flex-shrink-0">
-                <span className="text-2xl sm:text-3xl font-bold text-blue-600 dark:text-blue-300">
+        <Card className="shadow-sm">
+          <CardHeader>
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                <span className="text-2xl font-bold text-primary">
                   {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                 </span>
               </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="text-xl sm:text-2xl font-semibold dark:text-white">{user?.name}</h2>
-                <p className="text-gray-500 dark:text-gray-300 flex items-center gap-2 text-sm sm:text-base">
+              <div className="flex-1">
+                <CardTitle className="text-xl">{user?.name}</CardTitle>
+                <CardDescription className="flex items-center gap-2 mt-1">
                   <Mail className="h-4 w-4" />
-                  <span className="truncate">{user?.email}</span>
-                </p>
-                <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <Badge variant="secondary" className="capitalize text-xs sm:text-sm">
-                    {user?.role}
-                  </Badge>
+                  {user?.email}
+                </CardDescription>
+                <div className="flex items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="capitalize">{user?.role}</Badge>
                   {user?.job && (
-                    <Badge variant="outline" className="text-xs sm:text-sm">
-                      <Briefcase className="h-3 w-3 mr-1" />
+                    <Badge variant="outline" className="gap-1">
+                      <Briefcase className="h-3 w-3" />
                       {user.job}
                     </Badge>
                   )}
                 </div>
               </div>
             </div>
-
-            {/* Profile Form/View */}
+          </CardHeader>
+          <CardContent className="space-y-6">
             {isEditing ? (
-              <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                  <div>
-                    <Label htmlFor="name" className="flex items-center gap-2 dark:text-white">
-                      <User className="h-4 w-4" />
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name" className="flex items-center gap-2 text-sm font-medium">
+                      <User className="h-4 w-4 text-muted-foreground" />
                       Full Name
                     </Label>
                     <Input
                       id="name"
                       value={data.name}
                       onChange={(e) => setData('name', e.target.value)}
-                      className="mt-1"
+                      className="h-11"
                       required
                     />
-                    {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
+                    {errors.name && <p className="text-sm text-destructive mt-1">{errors.name}</p>}
                   </div>
 
-                  <div>
-                    <Label htmlFor="email" className="flex items-center gap-2 dark:text-white">
-                      <Mail className="h-4 w-4" />
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="flex items-center gap-2 text-sm font-medium">
+                      <Mail className="h-4 w-4 text-muted-foreground" />
                       Email Address
                     </Label>
                     <Input
@@ -125,162 +126,171 @@ export default function Profile() {
                       type="email"
                       value={data.email}
                       onChange={(e) => setData('email', e.target.value)}
-                      className="mt-1"
+                      className="h-11"
                       required
                     />
-                    {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
+                    {errors.email && <p className="text-sm text-destructive mt-1">{errors.email}</p>}
                   </div>
 
-                  <div>
-                    <Label htmlFor="phone" className="flex items-center gap-2 dark:text-white">
-                      <Phone className="h-4 w-4" />
+                  <div className="space-y-2">
+                    <Label htmlFor="phone" className="flex items-center gap-2 text-sm font-medium">
+                      <Phone className="h-4 w-4 text-muted-foreground" />
                       Phone Number
                     </Label>
                     <Input
                       id="phone"
                       value={data.phone}
                       onChange={(e) => setData('phone', e.target.value)}
-                      className="mt-1"
+                      className="h-11"
                       placeholder="Enter phone number"
                     />
-                    {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
+                    {errors.phone && <p className="text-sm text-destructive mt-1">{errors.phone}</p>}
                   </div>
 
-                  <div>
-                    <Label htmlFor="job" className="flex items-center gap-2 dark:text-white">
-                      <Briefcase className="h-4 w-4" />
+                  <div className="space-y-2">
+                    <Label htmlFor="job" className="flex items-center gap-2 text-sm font-medium">
+                      <Briefcase className="h-4 w-4 text-muted-foreground" />
                       Job Title
                     </Label>
                     <Input
                       id="job"
                       value={data.job}
                       onChange={(e) => setData('job', e.target.value)}
-                      className="mt-1"
+                      className="h-11"
                       placeholder="Enter job title"
                     />
-                    {errors.job && <p className="text-red-500 text-sm mt-1">{errors.job}</p>}
+                    {errors.job && <p className="text-sm text-destructive mt-1">{errors.job}</p>}
                   </div>
 
-                  <div className="lg:col-span-2">
-                    <Label htmlFor="address" className="flex items-center gap-2 dark:text-white">
-                      <MapPin className="h-4 w-4" />
+                  <div className="lg:col-span-2 space-y-2">
+                    <Label htmlFor="address" className="flex items-center gap-2 text-sm font-medium">
+                      <MapPin className="h-4 w-4 text-muted-foreground" />
                       Address
                     </Label>
                     <Input
                       id="address"
                       value={data.address}
                       onChange={(e) => setData('address', e.target.value)}
-                      className="mt-1"
+                      className="h-11"
                       placeholder="Enter address"
                     />
-                    {errors.address && <p className="text-red-500 text-sm mt-1">{errors.address}</p>}
+                    {errors.address && <p className="text-sm text-destructive mt-1">{errors.address}</p>}
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t dark:border-gray-700">
-                  <Button type="submit" disabled={processing} className="flex items-center gap-2 text-sm sm:text-base">
+                <div className="flex items-center gap-4 pt-4 border-t">
+                  <Button type="submit" disabled={processing} size="lg" className="gap-2">
                     <Save className="h-4 w-4" />
                     {processing ? 'Saving...' : 'Save Changes'}
                   </Button>
-                  <Button type="button" variant="outline" onClick={handleCancel} className="flex items-center gap-2 text-sm sm:text-base">
+                  <Button type="button" variant="outline" onClick={handleCancel} size="lg" className="gap-2">
                     <X className="h-4 w-4" />
                     Cancel
                   </Button>
-                </div>
 
-                {recentlySuccessful && (
-                  <div className="text-green-600 text-sm font-medium">
-                    Profile updated successfully!
-                  </div>
-                )}
+                  <Transition
+                    show={recentlySuccessful}
+                    enter="transition ease-in-out duration-300"
+                    enterFrom="opacity-0 translate-x-2"
+                    enterTo="opacity-100 translate-x-0"
+                    leave="transition ease-in-out duration-300"
+                    leaveFrom="opacity-100 translate-x-0"
+                    leaveTo="opacity-0 translate-x-2"
+                  >
+                    <div className="flex items-center gap-2 rounded-md bg-green-50 px-3 py-1.5 dark:bg-green-900/20">
+                      <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      <p className="text-sm font-medium text-green-700 dark:text-green-300">
+                        Profile updated successfully!
+                      </p>
+                    </div>
+                  </Transition>
+                </div>
               </form>
-                          ) : (
-              <div className="space-y-4 sm:space-y-6">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                  <div>
-                    <Label className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+            ) : (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <User className="h-4 w-4" />
                       Full Name
                     </Label>
-                    <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded border dark:border-gray-600 mt-1">
-                      {user?.name || 'Not provided'}
+                    <div className="p-3 bg-muted/50 rounded-lg border">
+                      <p className="font-medium">{user?.name || 'Not provided'}</p>
                     </div>
                   </div>
 
-                  <div>
-                    <Label className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <Mail className="h-4 w-4" />
                       Email Address
                     </Label>
-                    <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded border dark:border-gray-600 mt-1">
-                      {user?.email}
+                    <div className="p-3 bg-muted/50 rounded-lg border">
+                      <p className="font-medium">{user?.email}</p>
                     </div>
                   </div>
 
-                  <div>
-                    <Label className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <Phone className="h-4 w-4" />
                       Phone Number
                     </Label>
-                    <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded border dark:border-gray-600 mt-1">
-                      {user?.phone || 'Not provided'}
+                    <div className="p-3 bg-muted/50 rounded-lg border">
+                      <p className="font-medium">{user?.phone || 'Not provided'}</p>
                     </div>
                   </div>
 
-                  <div>
-                    <Label className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <Briefcase className="h-4 w-4" />
                       Job Title
                     </Label>
-                    <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded border dark:border-gray-600 mt-1">
-                      {user?.job || 'Not specified'}
+                    <div className="p-3 bg-muted/50 rounded-lg border">
+                      <p className="font-medium">{user?.job || 'Not specified'}</p>
                     </div>
                   </div>
 
-                  <div className="lg:col-span-2">
-                    <Label className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                  <div className="lg:col-span-2 space-y-2">
+                    <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <MapPin className="h-4 w-4" />
                       Address
                     </Label>
-                    <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded border dark:border-gray-600 mt-1">
-                      {user?.address || 'Not provided'}
+                    <div className="p-3 bg-muted/50 rounded-lg border">
+                      <p className="font-medium">{user?.address || 'Not provided'}</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="border-t dark:border-gray-700 pt-4 sm:pt-6">
-                  <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 flex items-center gap-2 dark:text-white">
-                    <Calendar className="h-5 w-5" />
-                    Account Information
-                  </h3>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                    <div>
-                      <Label className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                <div className="border-t pt-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Calendar className="h-5 w-5 text-primary" />
+                    <h3 className="text-lg font-semibold">Account Information</h3>
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                         <Calendar className="h-4 w-4" />
                         Member Since
                       </Label>
-                      <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded border dark:border-gray-600 mt-1">
-                        {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'Unknown'}
+                      <div className="p-3 bg-muted/50 rounded-lg border">
+                        <p className="font-medium">{user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'Unknown'}</p>
                       </div>
                     </div>
 
-                    <div>
-                      <Label className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                         <Clock className="h-4 w-4" />
                         Last Updated
                       </Label>
-                      <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded border dark:border-gray-600 mt-1">
-                        {user?.updated_at ? new Date(user.updated_at).toLocaleDateString() : 'Unknown'}
+                      <div className="p-3 bg-muted/50 rounded-lg border">
+                        <p className="font-medium">{user?.updated_at ? new Date(user.updated_at).toLocaleDateString() : 'Unknown'}</p>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             )}
-          </div>
+          </CardContent>
         </Card>
-
-        
       </div>
     </AppLayout>
   );

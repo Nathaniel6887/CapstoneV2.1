@@ -37,4 +37,31 @@ class ProductController extends Controller
             'product' => $product->only(['id','name','sku','barcode','cost_price','selling_price','stock']),
         ]);
     }
+
+    public function getDeadStockProducts(Request $request)
+    {
+        // Get products that haven't been sold in the last week
+        $oneWeekAgo = now()->subWeek();
+        
+        $deadStockProducts = Product::select('id', 'name', 'sku', 'stock', 'selling_price')
+            ->whereDoesntHave('saleItems', function ($query) use ($oneWeekAgo) {
+                $query->whereHas('sale', function ($saleQuery) use ($oneWeekAgo) {
+                    $saleQuery->where('created_at', '>=', $oneWeekAgo)
+                              ->where('status', 'completed');
+                });
+            })
+            ->where('stock', '>', 0) // Only products with stock
+            ->orderBy('name', 'asc')
+            ->get()
+            ->map(function ($product) {
+                return [
+                    'product' => $product->name,
+                    'qty' => $product->stock,
+                    'sku' => $product->sku,
+                    'price' => $product->selling_price
+                ];
+            });
+        
+        return response()->json($deadStockProducts);
+    }
 } 
