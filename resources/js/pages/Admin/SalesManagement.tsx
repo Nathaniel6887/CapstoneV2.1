@@ -106,6 +106,9 @@ export default function SalesManagement() {
       // Reset form on success
       if (res.data.success) {
         setOverrideItems([{ product_id: '', quantity: '1', price: '', override_price: '', original_price: '' }]);
+        // Refresh sales list to show new sale
+        const salesRes = await axios.get('/admin/sales');
+        setAllSales(salesRes.data || []);
       }
     } catch (err: any) {
       setSaleResult({ error: err?.response?.data?.message || 'Error' });
@@ -123,6 +126,9 @@ export default function SalesManagement() {
       alert('Sale voided successfully');
       setVoidSaleId('');
       setVoidReason('');
+      // Refresh sales list to show voided sale
+      const salesRes = await axios.get('/admin/sales');
+      setAllSales(salesRes.data || []);
     } catch (err: any) {
       alert('Error voiding sale: ' + (err?.response?.data?.error || 'Error'));
     } finally {
@@ -382,12 +388,18 @@ export default function SalesManagement() {
                       <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Items</th>
                       <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Total</th>
                       <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Status</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Void Reason</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                     {paginatedSales.map((sale: any) => (
-                      <tr key={sale.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                        <td className="px-4 py-3 text-gray-900 dark:text-gray-100 font-medium">#{sale.id}</td>
+                      <tr key={sale.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 ${sale.status === 'voided' ? 'bg-red-50/50 dark:bg-red-950/20' : ''}`}>
+                        <td className="px-4 py-3 text-gray-900 dark:text-gray-100 font-medium">
+                          #{sale.id}
+                          {sale.status === 'voided' && (
+                            <span className="ml-2 text-xs text-red-600 dark:text-red-400">(VOIDED)</span>
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{sale.user?.name || 'Unknown'}</td>
                         <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                           {new Date(sale.created_at).toLocaleDateString()} {new Date(sale.created_at).toLocaleTimeString()}
@@ -404,14 +416,41 @@ export default function SalesManagement() {
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-green-600 dark:text-green-400 font-semibold">₱{parseFloat(sale.total || 0).toFixed(2)}</td>
+                        <td className={`px-4 py-3 font-semibold ${sale.status === 'voided' ? 'text-red-600 dark:text-red-400 line-through' : 'text-green-600 dark:text-green-400'}`}>
+                          ₱{parseFloat(sale.total || 0).toFixed(2)}
+                        </td>
                         <td className="px-4 py-3">
                           <Badge 
                             variant={sale.status === 'completed' ? 'default' : 'destructive'}
-                            className={sale.status === 'completed' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : ''}
+                            className={
+                              sale.status === 'completed' 
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' 
+                                : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                            }
                           >
                             {sale.status}
                           </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                          {sale.status === 'voided' && sale.void_log && sale.void_log.length > 0 ? (
+                            <div className="space-y-1">
+                              <div className="text-xs font-medium text-red-600 dark:text-red-400">
+                                {sale.void_log[0].reason}
+                              </div>
+                              {sale.void_log[0].user && (
+                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                  Voided by: {sale.void_log[0].user.name}
+                                </div>
+                              )}
+                              {sale.voided_at && (
+                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                  {new Date(sale.voided_at).toLocaleDateString()} {new Date(sale.voided_at).toLocaleTimeString()}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400">-</span>
+                          )}
                         </td>
                       </tr>
                     ))}

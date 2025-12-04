@@ -44,9 +44,10 @@ class ProfileController extends Controller
         // Audit log for profile update
         $this->logUpdate('users', 'Updated profile information', $oldValues, $user->only(['name', 'email']));
 
-        // Check if this is an API request (from the user profile page)
-        if ($request->wantsJson()) {
-            return response()->json(['success' => true]);
+        // Check if request came from user profile route
+        $routeName = $request->route()?->getName();
+        if ($routeName === 'user.profile.update') {
+            return redirect()->route('user.profile');
         }
 
         return to_route('profile.edit');

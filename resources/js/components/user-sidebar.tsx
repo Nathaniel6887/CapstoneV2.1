@@ -1,8 +1,8 @@
 import { NavUser } from '@/components/nav-user';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, ShoppingCart, Package, BarChart3, User, HelpCircle } from 'lucide-react';
+import { BarChart3, HelpCircle, LayoutGrid, Package, ShoppingCart, User } from 'lucide-react';
 import AppLogo from './app-logo';
 
 // Core navigation items

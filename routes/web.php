@@ -136,6 +136,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         })->name('user.help');
 
         Route::get('user/products/list', [App\Http\Controllers\User\ProductController::class, 'getProducts'])->name('user.products.list');
+        Route::get('user/products/low-stock', [App\Http\Controllers\User\ProductController::class, 'getLowStockProducts'])->name('user.products.low-stock');
         Route::get('user/products/dead-stock', [App\Http\Controllers\User\ProductController::class, 'getDeadStockProducts'])->name('user.products.dead-stock');
         Route::put('user/products/{product}', [App\Http\Controllers\User\ProductController::class, 'update'])->name('user.products.update');
         Route::post('user/sales', [App\Http\Controllers\User\SaleController::class, 'store'])->name('user.sales.store');

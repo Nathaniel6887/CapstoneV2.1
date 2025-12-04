@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,8 +37,12 @@ export default function Profile() {
     e.preventDefault();
     patch('/user/profile', {
       preserveScroll: true,
+      preserveState: true,
+      only: [],
       onSuccess: () => {
         setIsEditing(false);
+        // Reload only auth data to get updated user info without navigating
+        router.reload({ only: ['auth'] });
       },
     });
   };

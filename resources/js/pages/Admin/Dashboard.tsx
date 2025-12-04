@@ -42,39 +42,45 @@ export default function Dashboard() {
     setLoading(true);
     try {
       // Fetch dashboard data from multiple endpoints
-      const [salesStatsRes, employeesRes, productsRes, suppliersRes, allSalesRes, lowStockRes, deadStockRes] = await Promise.all([
+      const [salesStatsRes, employeesRes, productsRes, suppliersRes, allSalesRes, lowStockRes, deadStockRes, ordersRes] = await Promise.all([
         axios.get('/admin/sales/stats'),
         axios.get('/admin/employees/list'),
         axios.get('/admin/products/list'),
         axios.get('/admin/suppliers/list'),
         axios.get('/admin/sales'),
         axios.get('/admin/products/low-stock'),
-        axios.get('/admin/products/dead-stock')
+        axios.get('/admin/products/dead-stock'),
+        axios.get('/admin/orders/all')
       ]);
 
       // Process sales data
       const salesData = allSalesRes.data || [];
 
+      // Process orders data
+      const ordersData = ordersRes.data || [];
+      const pendingOrders = ordersData.filter((order: any) => order.status === 'pending').length;
+      const completedOrders = ordersData.filter((order: any) => order.status === 'arrived').length;
+
       // Get recent sales (last 4 sales)
       const recentSales = salesData.slice(0, 4).map((sale: any) => ({
         id: `SALE-${sale.id}`,
         customer: sale.user?.name || 'Unknown',
-        amount: sale.total,
+        amount: Number(sale.total) || 0,
         date: new Date(sale.created_at).toLocaleDateString()
       }));
 
       setDashboardData({
         sales: {
-          total: salesStatsRes.data?.total_sales || 0,
-          today: salesStatsRes.data?.today_sales || 0,
-          thisWeek: salesStatsRes.data?.this_week_sales || 0,
-          thisMonth: salesStatsRes.data?.this_month_sales || 0
+          total: Number(salesStatsRes.data?.total_sales) || 0,
+          today: Number(salesStatsRes.data?.today_sales) || 0,
+          thisWeek: Number(salesStatsRes.data?.this_week_sales) || 0,
+          thisMonth: Number(salesStatsRes.data?.this_month_sales) || 0
         },
         employees: employeesRes.data?.length || 0,
         orders: {
-          total: salesData.length,
-          pending: 0, // We can add this later if needed
-          completed: salesData.length
+          total: ordersData.length,
+          pending: pendingOrders,
+          completed: completedOrders
         },
         products: productsRes.data?.length || 0,
         suppliers: suppliersRes.data?.length || 0,
@@ -126,7 +132,7 @@ export default function Dashboard() {
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-blue-600 dark:text-blue-400">Total Sales</p>
                       <p className="text-3xl font-bold text-blue-900 dark:text-blue-100">
-                        ₱{dashboardData.sales.total.toLocaleString()}
+                        ₱{Number(dashboardData.sales.total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                       <p className="text-xs text-blue-600 dark:text-blue-400">All time</p>
                     </div>
@@ -265,7 +271,7 @@ export default function Dashboard() {
                               {item.qty}
                             </div>
                             <div className="text-xs text-red-600 dark:text-red-400">
-                              ₱{item.price}
+                              ₱{Number(item.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </div>
                           </div>
                         </div>
@@ -302,7 +308,7 @@ export default function Dashboard() {
                           </div>
                           <div className="text-right ml-2 shrink-0">
                             <div className="font-semibold text-sm text-blue-900 dark:text-blue-100">
-                              ₱{sale.amount.toLocaleString()}
+                              ₱{Number(sale.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </div>
                             <div className="text-xs text-blue-600 dark:text-blue-400">
                               {sale.date}
@@ -332,19 +338,19 @@ export default function Dashboard() {
                     <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">
                       <span className="text-sm text-green-700 dark:text-green-400">Today's Sales:</span>
                       <span className="font-semibold text-green-900 dark:text-green-100">
-                        ₱{dashboardData.sales.today.toLocaleString()}
+                        ₱{Number(dashboardData.sales.today).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">
                       <span className="text-sm text-green-700 dark:text-green-400">This Week:</span>
                       <span className="font-semibold text-green-900 dark:text-green-100">
-                        ₱{dashboardData.sales.thisWeek.toLocaleString()}
+                        ₱{Number(dashboardData.sales.thisWeek).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">
                       <span className="text-sm text-green-700 dark:text-green-400">This Month:</span>
                       <span className="font-semibold text-green-900 dark:text-green-100">
-                        ₱{dashboardData.sales.thisMonth.toLocaleString()}
+                        ₱{Number(dashboardData.sales.thisMonth).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between items-center p-2.5 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900/30">

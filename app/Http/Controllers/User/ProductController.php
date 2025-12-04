@@ -38,6 +38,27 @@ class ProductController extends Controller
         ]);
     }
 
+    public function getLowStockProducts(Request $request)
+    {
+        // Get threshold from request or default to 10 (10 or less items)
+        $threshold = $request->get('threshold', 10);
+        
+        // Get products with stock less than or equal to threshold
+        $lowStockProducts = Product::select('id', 'name', 'sku', 'stock')
+            ->where('stock', '<=', $threshold)
+            ->orderBy('stock', 'asc')
+            ->get()
+            ->map(function ($product) {
+                return [
+                    'product' => $product->name,
+                    'qty' => $product->stock,
+                    'sku' => $product->sku
+                ];
+            });
+        
+        return response()->json($lowStockProducts);
+    }
+
     public function getDeadStockProducts(Request $request)
     {
         // Get products that haven't been sold in the last week

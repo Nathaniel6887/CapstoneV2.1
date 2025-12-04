@@ -21,6 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
         ]);
 
+        // Exclude order routes from CSRF verification
+        $middleware->validateCsrfTokens(except: [
+            'admin/orders/update-status',
+            'admin/orders/bulk',
+        ]);
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,

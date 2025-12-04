@@ -7,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, useForm } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
 import Barcode from 'react-barcode';
-import { Table2, LayoutGrid, Plus, X } from 'lucide-react';
+import { Table2, LayoutGrid, Plus, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/admin/dashboard' },
@@ -45,6 +45,8 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   // Automatically follow system appearance
   useAppearance();
@@ -138,6 +140,17 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
            product.supplier?.name.toLowerCase().includes(search);
   });
 
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedProducts = filteredProducts.slice(startIndex, endIndex);
+
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title="Inventory Management" />
@@ -215,12 +228,38 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
               </div> */}
               <div>
                 <Label htmlFor="cost_price">Cost Price</Label>
-                <Input id="cost_price" type="number" value={data.cost_price} onChange={e => setData('cost_price', e.target.value)} />
+                <Input 
+                  id="cost_price" 
+                  type="number" 
+                  min="0" 
+                  step="0.01"
+                  value={data.cost_price} 
+                  onChange={e => {
+                    const value = e.target.value;
+                    const numValue = parseFloat(value);
+                    if (value === '' || (!isNaN(numValue) && numValue >= 0)) {
+                      setData('cost_price', value);
+                    }
+                  }} 
+                />
                 {errors.cost_price && <div className="text-red-500 text-xs mt-1">{errors.cost_price}</div>}
               </div>
               <div>
                 <Label htmlFor="selling_price">Selling Price</Label>
-                <Input id="selling_price" type="number" value={data.selling_price} onChange={e => setData('selling_price', e.target.value)} />
+                <Input 
+                  id="selling_price" 
+                  type="number" 
+                  min="0" 
+                  step="0.01"
+                  value={data.selling_price} 
+                  onChange={e => {
+                    const value = e.target.value;
+                    const numValue = parseFloat(value);
+                    if (value === '' || (!isNaN(numValue) && numValue >= 0)) {
+                      setData('selling_price', value);
+                    }
+                  }} 
+                />
                 {errors.selling_price && <div className="text-red-500 text-xs mt-1">{errors.selling_price}</div>}
               </div>
               <div>
@@ -243,7 +282,20 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
               </div>
               <div>
                 <Label htmlFor="stock">Stock</Label>
-                <Input id="stock" type="number" value={data.stock} onChange={e => setData('stock', e.target.value)} />
+                <Input 
+                  id="stock" 
+                  type="number" 
+                  min="0" 
+                  step="1"
+                  value={data.stock} 
+                  onChange={e => {
+                    const value = e.target.value;
+                    const numValue = parseInt(value);
+                    if (value === '' || (!isNaN(numValue) && numValue >= 0)) {
+                      setData('stock', value);
+                    }
+                  }} 
+                />
                 {errors.stock && <div className="text-red-500 text-xs mt-1">{errors.stock}</div>}
               </div>
             </div>
@@ -316,7 +368,7 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                      {filteredProducts.map(product => (
+                      {paginatedProducts.map(product => (
                         <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                           <td className="px-4 py-3 text-gray-900 dark:text-gray-100">{product.name}</td>
                           <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{product.sku}</td>
@@ -342,7 +394,7 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
                           </td>
                         </tr>
                       ))}
-                      {filteredProducts.length === 0 && (
+                      {paginatedProducts.length === 0 && (
                         <tr>
                           <td colSpan={8} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                             No products found
@@ -351,6 +403,64 @@ export default function InventoryManagement({ products = [], suppliers = [] }: I
                       )}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            )}
+
+            {/* Pagination Controls - Only show in table view */}
+            {viewMode === 'table' && !loading && filteredProducts.length > 0 && totalPages > 1 && (
+              <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                  Showing {startIndex + 1} to {Math.min(endIndex, filteredProducts.length)} of {filteredProducts.length} products
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => {
+                      // Show first page, last page, current page, and pages around current
+                      if (
+                        page === 1 ||
+                        page === totalPages ||
+                        (page >= currentPage - 1 && page <= currentPage + 1)
+                      ) {
+                        return (
+                          <Button
+                            key={page}
+                            variant={currentPage === page ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => setCurrentPage(page)}
+                            className="min-w-[2.5rem]"
+                          >
+                            {page}
+                          </Button>
+                        );
+                      } else if (page === currentPage - 2 || page === currentPage + 2) {
+                        return (
+                          <span key={page} className="px-2 text-gray-500">
+                            ...
+                          </span>
+                        );
+                      }
+                      return null;
+                    })}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    disabled={currentPage === totalPages}
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
             )}

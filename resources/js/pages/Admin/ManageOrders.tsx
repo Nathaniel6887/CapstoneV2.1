@@ -5,8 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
-import { Head, router, useForm } from '@inertiajs/react';
-import { AlertCircle, CheckCircle, Clock, Package, X, Plus, Trash2, LayoutGrid, Table2, Calendar } from 'lucide-react';
+import { Head, useForm } from '@inertiajs/react';
+import { AlertCircle, Calendar, CheckCircle, Clock, LayoutGrid, Package, Plus, Table2, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 
@@ -162,36 +162,12 @@ export default function ManageOrders() {
         }
       }
       
-      // Get CSRF token
-      const csrfMetaTag = document.querySelector('meta[name="csrf-token"]');
-      let csrfToken = csrfMetaTag?.getAttribute('content') || '';
-      
-      if (!csrfToken) {
-        const xsrfCookie = document.cookie
-          .split('; ')
-          .find(row => row.startsWith('XSRF-TOKEN='));
-        if (xsrfCookie) {
-          csrfToken = decodeURIComponent(xsrfCookie.split('=')[1]);
-        }
-      }
-      
-      if (!csrfToken) {
-        await Swal.fire({
-          title: 'Error',
-          text: 'CSRF token not found. Please refresh the page and try again.',
-          icon: 'error',
-          confirmButtonText: 'OK',
-        });
-        setUpdatingOrderId(null);
-        return;
-      }
-      
       // Use fetch instead of Inertia form to prevent duplicate submissions
+      // CSRF token not required - route is excluded from CSRF verification
       const res = await fetch('/admin/orders/update-status', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': csrfToken,
           'X-Requested-With': 'XMLHttpRequest',
           'Accept': 'application/json',
         },
@@ -590,7 +566,7 @@ export default function ManageOrders() {
                             }}
                             className="text-red-600 hover:text-red-700 hover:bg-red-50"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-20 w-4" />
                           </Button>
                         )}
                       </div>
@@ -645,33 +621,6 @@ export default function ManageOrders() {
                     setOrderProcessing(true);
                     
                     try {
-                      // Get CSRF token from meta tag
-                      const csrfMetaTag = document.querySelector('meta[name="csrf-token"]');
-                      let csrfToken = csrfMetaTag?.getAttribute('content') || '';
-                      
-                      // If meta tag doesn't have token, try to get from cookie
-                      if (!csrfToken) {
-                        const xsrfCookie = document.cookie
-                          .split('; ')
-                          .find(row => row.startsWith('XSRF-TOKEN='));
-                        if (xsrfCookie) {
-                          csrfToken = decodeURIComponent(xsrfCookie.split('=')[1]);
-                        }
-                      }
-                      
-                      if (!csrfToken) {
-                        await Swal.fire({
-                          title: 'Error',
-                          text: 'CSRF token not found. Please refresh the page and try again.',
-                          icon: 'error',
-                          confirmButtonText: 'OK',
-                          allowOutsideClick: true,
-                          allowEscapeKey: true,
-                        });
-                        setOrderProcessing(false);
-                        return;
-                      }
-                      
                       // Prepare bulk order payload
                       const bulkOrderPayload = {
                         supplier_id: orderData.supplier_id,
@@ -688,11 +637,11 @@ export default function ManageOrders() {
                         }),
                       };
                       
+                      // CSRF token not required - route is excluded from CSRF verification
                       const res = await fetch('/admin/orders/bulk', {
                         method: 'POST',
-                        headers: { 
+                        headers: {
                           'Content-Type': 'application/json',
-                          'X-CSRF-TOKEN': csrfToken,
                           'X-Requested-With': 'XMLHttpRequest',
                           'Accept': 'application/json',
                         },

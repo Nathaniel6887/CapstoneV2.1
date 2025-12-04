@@ -20,7 +20,7 @@ class SettingsController extends Controller
     public function index()
     {
         $roles = Role::with('permissions')->get();
-        $permissions = Permission::select('id', 'name', 'description')->get();
+        $permissions = Permission::select('id', 'name', 'description', 'module', 'action')->get();
         $users = User::select('id', 'name', 'email', 'role')->get();
         $auditLogs = AuditLog::with('user:id,name')
             ->latest()
@@ -39,7 +39,7 @@ class SettingsController extends Controller
     public function getSettingsData()
     {
         $roles = Role::with('permissions')->get();
-        $permissions = Permission::select('id', 'name', 'description')->get();
+        $permissions = Permission::select('id', 'name', 'description', 'module', 'action')->get();
         $users = User::select('id', 'name', 'email', 'role')->get();
         $auditLogs = AuditLog::with('user:id,name')
             ->latest()
@@ -223,7 +223,8 @@ class SettingsController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $auditLogs = $query->latest()->paginate(50);
+        $perPage = $request->get('per_page', 10);
+        $auditLogs = $query->latest()->paginate($perPage);
         return response()->json($auditLogs);
     }
 

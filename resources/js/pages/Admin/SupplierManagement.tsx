@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
@@ -7,28 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Calendar, Package, Clock, X, CheckCircle, AlertCircle } from 'lucide-react';
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/admin/dashboard' },
   { title: 'Supplier Management', href: '/admin/supplier-management' },
 ];
-
-interface Order {
-  id: number;
-  order_number: string;
-  supplier_id: number;
-  product_name: string;
-  quantity: number;
-  unit_price: number;
-  total_amount: number;
-  order_date: string;
-  expected_delivery_date: string;
-  actual_delivery_date?: string;
-  status: 'pending' | 'confirmed' | 'shipped' | 'arrived' | 'delayed' | 'canceled';
-  notes?: string;
-}
 
 interface Supplier {
   id: number;
@@ -45,7 +28,6 @@ interface Supplier {
   defect_rate: number;
   pricing_history: any[];
   status: 'active' | 'inactive';
-  orders?: Order[];
 }
 
 interface SupplierManagementProps {
@@ -57,8 +39,6 @@ export default function SupplierManagement({ suppliers }: SupplierManagementProp
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [newCategory, setNewCategory] = useState('');
   const [newProduct, setNewProduct] = useState('');
-  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
-  const [showOrdersDialog, setShowOrdersDialog] = useState(false);
 
   const { data, setData, post, put, processing, errors, reset } = useForm({
     name: '',
@@ -71,12 +51,6 @@ export default function SupplierManagement({ suppliers }: SupplierManagementProp
     product_categories: [] as string[],
     products_sold: [] as string[],
     status: 'active' as 'active' | 'inactive',
-  });
-
-  const orderForm = useForm({
-    order_id: 0,
-    status: 'pending' as Order['status'],
-    notes: '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -115,43 +89,6 @@ export default function SupplierManagement({ suppliers }: SupplierManagementProp
       status: supplier.status,
     });
     setShowForm(true);
-  };
-
-  const handleViewOrders = (supplier: Supplier) => {
-    setSelectedSupplier(supplier);
-    setShowOrdersDialog(true);
-  };
-
-  const getStatusIcon = (status: Order['status']) => {
-    switch (status) {
-      case 'arrived':
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
-      case 'delayed':
-        return <AlertCircle className="h-4 w-4 text-yellow-600" />;
-      case 'canceled':
-        return <X className="h-4 w-4 text-red-600" />;
-      case 'shipped':
-        return <Package className="h-4 w-4 text-blue-600" />;
-      default:
-        return <Clock className="h-4 w-4 text-gray-600" />;
-    }
-  };
-
-  const getStatusColor = (status: Order['status']) => {
-    switch (status) {
-      case 'arrived':
-        return 'bg-green-100 text-green-800';
-      case 'delayed':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'canceled':
-        return 'bg-red-100 text-red-800';
-      case 'shipped':
-        return 'bg-blue-100 text-blue-800';
-      case 'confirmed':
-        return 'bg-purple-100 text-purple-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
   };
 
   const addCategory = () => {
@@ -365,9 +302,6 @@ export default function SupplierManagement({ suppliers }: SupplierManagementProp
                     <p className="text-sm text-gray-600">{supplier.email}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => handleViewOrders(supplier)}>
-                      View Orders
-                    </Button>
                     <Button size="sm" variant="outline" onClick={() => handleEdit(supplier)}>
                       Edit
                     </Button>
@@ -446,137 +380,6 @@ export default function SupplierManagement({ suppliers }: SupplierManagementProp
             </CardContent>
           </Card>
         )}
-
-        {/* Orders Dialog */}
-        <Dialog open={showOrdersDialog} onOpenChange={setShowOrdersDialog}>
-          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>
-                Orders for {selectedSupplier?.name}
-              </DialogTitle>
-            </DialogHeader>
-            
-            {selectedSupplier && (
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <div className="text-sm text-gray-600">
-                    Total Orders: {selectedSupplier.orders?.length || 0}
-                  </div>
-                  <div className="flex gap-2">
-                    <Badge variant="outline">
-                      Pending: {selectedSupplier.orders?.filter(o => o.status === 'pending').length || 0}
-                    </Badge>
-                    <Badge variant="outline">
-                      Shipped: {selectedSupplier.orders?.filter(o => o.status === 'shipped').length || 0}
-                    </Badge>
-                    <Badge variant="outline">
-                      Arrived: {selectedSupplier.orders?.filter(o => o.status === 'arrived').length || 0}
-                    </Badge>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {selectedSupplier.orders && selectedSupplier.orders.length > 0 ? (
-                    selectedSupplier.orders.map((order) => (
-                      <Card key={order.id} className="p-4">
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-2">
-                              {getStatusIcon(order.status)}
-                              <span className="font-medium">Order #{order.order_number}</span>
-                              <Badge className={getStatusColor(order.status)}>
-                                {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                              </Badge>
-                            </div>
-                            
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                              <div>
-                                <span className="text-gray-600">Product:</span>
-                                <div className="font-medium">{order.product_name}</div>
-                              </div>
-                              <div>
-                                <span className="text-gray-600">Quantity:</span>
-                                <div className="font-medium">{order.quantity}</div>
-                              </div>
-                              <div>
-                                <span className="text-gray-600">Total Amount:</span>
-                                <div className="font-medium">₱{order.total_amount.toLocaleString()}</div>
-                              </div>
-                              <div>
-                                <span className="text-gray-600">Expected Delivery:</span>
-                                <div className="font-medium">{new Date(order.expected_delivery_date).toLocaleDateString()}</div>
-                              </div>
-                            </div>
-
-                            {order.actual_delivery_date && (
-                              <div className="mt-2 text-sm">
-                                <span className="text-gray-600">Actual Delivery:</span>
-                                <span className="font-medium ml-2">{new Date(order.actual_delivery_date).toLocaleDateString()}</span>
-                              </div>
-                            )}
-
-                            {order.notes && (
-                              <div className="mt-2 text-sm">
-                                <span className="text-gray-600">Notes:</span>
-                                <div className="text-gray-800">{order.notes}</div>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex flex-col gap-2 ml-4">
-                            {order.status !== 'arrived' && order.status !== 'canceled' && (
-                              <>
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleUpdateOrderStatus(order.id, 'arrived')}
-                                  className="bg-green-600 hover:bg-green-700"
-                                >
-                                  Mark as Arrived
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleUpdateOrderStatus(order.id, 'delayed')}
-                                  className="border-yellow-500 text-yellow-600 hover:bg-yellow-50"
-                                >
-                                  Mark as Delayed
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleUpdateOrderStatus(order.id, 'canceled')}
-                                  className="border-red-500 text-red-600 hover:bg-red-50"
-                                >
-                                  Cancel Order
-                                </Button>
-                              </>
-                            )}
-                            
-                            {order.status === 'pending' && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleUpdateOrderStatus(order.id, 'shipped')}
-                                className="border-blue-500 text-blue-600 hover:bg-blue-50"
-                              >
-                                Mark as Shipped
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </Card>
-                    ))
-                  ) : (
-                    <div className="text-center py-8">
-                      <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                      <p className="text-gray-500">No orders found for this supplier.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
       </div>
     </AppLayout>
   );

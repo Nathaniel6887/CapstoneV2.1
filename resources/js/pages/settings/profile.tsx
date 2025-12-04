@@ -1,16 +1,15 @@
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { AlertCircle, CheckCircle2, MapPin, Phone, User } from 'lucide-react';
 import { FormEventHandler } from 'react';
-import { User, Mail, CheckCircle2, AlertCircle, Phone, MapPin, UserCircle } from 'lucide-react';
 
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -103,7 +102,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                         <InputError message={errors.phone} />
                                     </div>
 
-                                    <div className="grid gap-2">
+                                    {/* <div className="grid gap-2">
                                         <Label htmlFor="role" className="flex items-center gap-2 text-sm font-medium">
                                             <UserCircle className="h-4 w-4 text-muted-foreground" />
                                             Role
@@ -122,7 +121,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                         </Select>
 
                                         <InputError message={errors.role} />
-                                    </div>
+                                    </div> */}
 
                                     <div className="grid gap-2 md:col-span-2">
                                         <Label htmlFor="address" className="flex items-center gap-2 text-sm font-medium">

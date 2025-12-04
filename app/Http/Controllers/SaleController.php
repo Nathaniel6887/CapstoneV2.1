@@ -127,11 +127,11 @@ class SaleController extends Controller
         return response()->json($products);
     }
 
-    // Get all sales for dashboard
+    // Get all sales for dashboard (including voided sales)
     public function getAllSales()
     {
-        $sales = Sale::with(['user', 'items.product'])
-            ->where('status', 'completed')
+        $sales = Sale::with(['user', 'items.product', 'voidLog.user'])
+            ->whereIn('status', ['completed', 'voided'])
             ->orderBy('created_at', 'desc')
             ->get();
         

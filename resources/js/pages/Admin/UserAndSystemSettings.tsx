@@ -3,6 +3,8 @@ import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
 import axios from 'axios';
 import React, { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const breadcrumbs = [
   { title: 'Dashboard', href: '/admin/dashboard' },
@@ -17,13 +19,17 @@ export default function UserAndSystemSettings() {
   const [permissions, setPermissions] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLogsPagination, setAuditLogsPagination] = useState<any>({ total: 0, per_page: 10, current_page: 1, last_page: 1 });
   const [systemStats, setSystemStats] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingAuditLogs, setLoadingAuditLogs] = useState(false);
   const [activeTab, setActiveTab] = useState('roles');
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [userAuditLogs, setUserAuditLogs] = useState<any[]>([]);
   const [showAuditModal, setShowAuditModal] = useState(false);
   const [loadingUserLogs, setLoadingUserLogs] = useState(false);
+  const [auditLogsPage, setAuditLogsPage] = useState(1);
+  const itemsPerPage = 10;
 
   // State for forms
   const [newRole, setNewRole] = useState({ name: '', description: '', permissions: [] as number[], is_active: true });
@@ -41,10 +47,48 @@ export default function UserAndSystemSettings() {
       setRoles(settingsRes.data.roles || []);
       setPermissions(settingsRes.data.permissions || []);
       setUsers(settingsRes.data.users || []);
-      setAuditLogs(settingsRes.data.auditLogs || []);
       setSystemStats(statsRes.data);
     }).catch(console.error).finally(() => setLoading(false));
   }, []);
+
+  // Fetch paginated audit logs
+  const fetchAuditLogs = async (page: number = 1) => {
+    setLoadingAuditLogs(true);
+    try {
+      const res = await axios.get(`/admin/settings/audit-logs?page=${page}&per_page=${itemsPerPage}`);
+      if (res.data.data) {
+        // Laravel pagination response
+        setAuditLogs(res.data.data);
+        setAuditLogsPagination({
+          total: res.data.total || 0,
+          per_page: res.data.per_page || itemsPerPage,
+          current_page: res.data.current_page || page,
+          last_page: res.data.last_page || 1,
+        });
+      } else {
+        // Fallback if not paginated
+        setAuditLogs(res.data || []);
+        setAuditLogsPagination({
+          total: res.data.length || 0,
+          per_page: itemsPerPage,
+          current_page: page,
+          last_page: Math.ceil((res.data.length || 0) / itemsPerPage),
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching audit logs:', error);
+      setAuditLogs([]);
+    } finally {
+      setLoadingAuditLogs(false);
+    }
+  };
+
+  // Fetch audit logs when tab is active or page changes
+  useEffect(() => {
+    if (activeTab === 'audit') {
+      fetchAuditLogs(auditLogsPage);
+    }
+  }, [activeTab, auditLogsPage]);
 
   // Role Management
   const handleCreateRole = async (e: React.FormEvent) => {
@@ -274,6 +318,74 @@ export default function UserAndSystemSettings() {
                 </form>
               </div>
 
+              {/* Edit Role Form */}
+              {editingRole && (
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 border-2 border-blue-500">
+                  <h2 className="text-lg font-semibold mb-4 dark:text-white">Edit Role</h2>
+                  <form onSubmit={handleUpdateRole} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role Name</label>
+                        <input
+                          type="text"
+                          value={editingRole.name}
+                          onChange={e => setEditingRole({ ...editingRole, name: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+                        <input
+                          type="text"
+                          value={editingRole.description || ''}
+                          onChange={e => setEditingRole({ ...editingRole, description: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permissions</label>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        {permissions.map(permission => (
+                          <label key={permission.id} className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={editingRole.permissions?.includes(permission.id)}
+                              onChange={e => {
+                                const currentPerms = editingRole.permissions || [];
+                                const perms = e.target.checked
+                                  ? [...currentPerms, permission.id]
+                                  : currentPerms.filter((p: number) => p !== permission.id);
+                                setEditingRole({ ...editingRole, permissions: perms });
+                              }}
+                              className="mr-2"
+                            />
+                            <span className="text-sm dark:text-gray-300">{permission.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        type="submit"
+                        className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                        disabled={loading}
+                      >
+                        Update Role
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRole(null)}
+                        className="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
               <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
                 <h2 className="text-lg font-semibold mb-4 dark:text-white">Existing Roles</h2>
                 <div className="space-y-4">
@@ -296,7 +408,11 @@ export default function UserAndSystemSettings() {
                         </div>
                         <div className="flex space-x-2">
                           <button
-                            onClick={() => setEditingRole(role)}
+                            onClick={() => {
+                              // Ensure permissions are in the correct format (array of IDs)
+                              const rolePermissions = role.permissions?.map((p: any) => typeof p === 'object' ? p.id : p) || [];
+                              setEditingRole({ ...role, permissions: rolePermissions });
+                            }}
                             className="text-blue-600 hover:text-blue-800 text-sm"
                           >
                             Edit
@@ -386,39 +502,128 @@ export default function UserAndSystemSettings() {
                 </form>
               </div>
 
+              {/* Edit Permission Form */}
+              {editingPermission && (
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 border-2 border-blue-500">
+                  <h2 className="text-lg font-semibold mb-4 dark:text-white">Edit Permission</h2>
+                  <form onSubmit={handleUpdatePermission} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Permission Name</label>
+                        <input
+                          type="text"
+                          value={editingPermission.name}
+                          onChange={e => setEditingPermission({ ...editingPermission, name: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+                        <input
+                          type="text"
+                          value={editingPermission.description || ''}
+                          onChange={e => setEditingPermission({ ...editingPermission, description: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Module</label>
+                        <select
+                          value={editingPermission.module}
+                          onChange={e => setEditingPermission({ ...editingPermission, module: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                          required
+                        >
+                          <option value="">Select Module</option>
+                          <option value="inventory">Inventory</option>
+                          <option value="suppliers">Suppliers</option>
+                          <option value="sales">Sales</option>
+                          <option value="reports">Reports</option>
+                          <option value="users">Users</option>
+                          <option value="settings">Settings</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Action</label>
+                        <select
+                          value={editingPermission.action}
+                          onChange={e => setEditingPermission({ ...editingPermission, action: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                          required
+                        >
+                          <option value="">Select Action</option>
+                          <option value="view">View</option>
+                          <option value="create">Create</option>
+                          <option value="update">Update</option>
+                          <option value="delete">Delete</option>
+                          <option value="export">Export</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        type="submit"
+                        className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                        disabled={loading}
+                      >
+                        Update Permission
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingPermission(null)}
+                        className="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
               <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
                 <h2 className="text-lg font-semibold mb-4 dark:text-white">Existing Permissions</h2>
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
+                  <table className="w-full divide-y divide-gray-200 dark:divide-gray-700" style={{ tableLayout: 'fixed', width: '100%' }}>
+                    <colgroup>
+                      <col style={{ width: '35%' }} />
+                      <col style={{ width: '20%' }} />
+                      <col style={{ width: '20%' }} />
+                      <col style={{ width: '25%' }} />
+                    </colgroup>
+                    <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Module</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Name</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Module</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Action</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                       {permissions.map(permission => (
-                        <tr key={permission.id}>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                        <tr key={permission.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                          <td className="px-6 py-4">
                             <div>
-                              <div className="text-sm font-medium text-gray-900">{permission.name}</div>
-                              <div className="text-sm text-gray-500">{permission.description}</div>
+                              <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{permission.name}</div>
+                              <div className="text-sm text-gray-500 dark:text-gray-400">{permission.description}</div>
                             </div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{permission.module}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{permission.action}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                            {permission.module || '-'}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                            {permission.action || '-'}
+                          </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                             <button
                               onClick={() => setEditingPermission(permission)}
-                              className="text-blue-600 hover:text-blue-900 mr-3"
+                              className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 mr-3"
                             >
                               Edit
                             </button>
                             <button
                               onClick={() => handleDeletePermission(permission.id)}
-                              className="text-red-600 hover:text-red-900"
+                              className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
                             >
                               Delete
                             </button>
@@ -436,34 +641,112 @@ export default function UserAndSystemSettings() {
           {activeTab === 'audit' && (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
               <h2 className="text-lg font-semibold mb-4 dark:text-white">Audit Logs</h2>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Module</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {auditLogs.map(log => (
-                      <tr key={log.id}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {log.user?.name || 'System'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.action}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.module}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{log.description}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(log.created_at).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {loadingAuditLogs ? (
+                <div className="text-center py-8 text-gray-500 dark:text-gray-400">Loading audit logs...</div>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                      <thead className="bg-gray-50 dark:bg-gray-700">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">User</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Action</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Module</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Description</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        {auditLogs.length > 0 ? (
+                          auditLogs.map(log => (
+                            <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                {log.user?.name || 'System'}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{log.action}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{log.module}</td>
+                              <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">{log.description}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                {new Date(log.created_at).toLocaleString()}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={5} className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
+                              No audit logs found
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  {auditLogsPagination.last_page > 1 && (
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <div className="text-sm text-gray-600 dark:text-gray-400">
+                        Showing {((auditLogsPagination.current_page - 1) * auditLogsPagination.per_page) + 1} to {Math.min(auditLogsPagination.current_page * auditLogsPagination.per_page, auditLogsPagination.total)} of {auditLogsPagination.total} audit logs
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const newPage = Math.max(1, auditLogsPage - 1);
+                            setAuditLogsPage(newPage);
+                          }}
+                          disabled={auditLogsPage === 1}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                          Previous
+                        </Button>
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: auditLogsPagination.last_page }, (_, i) => i + 1).map(page => {
+                            // Show first page, last page, current page, and pages around current
+                            if (
+                              page === 1 ||
+                              page === auditLogsPagination.last_page ||
+                              (page >= auditLogsPage - 1 && page <= auditLogsPage + 1)
+                            ) {
+                              return (
+                                <Button
+                                  key={page}
+                                  variant={auditLogsPage === page ? 'default' : 'outline'}
+                                  size="sm"
+                                  onClick={() => setAuditLogsPage(page)}
+                                  className="min-w-[2.5rem]"
+                                >
+                                  {page}
+                                </Button>
+                              );
+                            } else if (page === auditLogsPage - 2 || page === auditLogsPage + 2) {
+                              return (
+                                <span key={page} className="px-2 text-gray-500">
+                                  ...
+                                </span>
+                              );
+                            }
+                            return null;
+                          })}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const newPage = Math.min(auditLogsPagination.last_page, auditLogsPage + 1);
+                            setAuditLogsPage(newPage);
+                          }}
+                          disabled={auditLogsPage === auditLogsPagination.last_page}
+                        >
+                          Next
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
 

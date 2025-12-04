@@ -37,15 +37,20 @@ export default function Dashboard() {
             axios.get('/user/my-sales-data?range=week'),
             axios.get('/user/my-sales-data?range=day'),
             axios.get('/user/orders/incoming').catch(() => ({ data: [] })),
-            axios.get('/user/products/list').catch(() => ({ data: [] })),
+            axios.get('/user/products/low-stock?threshold=10').catch(() => ({ data: [] })),
             axios.get('/user/products/dead-stock').catch(() => ({ data: [] })),
-        ]).then(([monthRes, weekRes, todayRes, incomingRes, productsRes, deadStockRes]) => {
+        ]).then(([monthRes, weekRes, todayRes, incomingRes, lowStockRes, deadStockRes]) => {
             setMonthSales((monthRes.data || []).reduce((sum: number, sale: any) => sum + (parseFloat(sale.total) || 0), 0));
             setTodaySales((todayRes.data || []).reduce((sum: number, sale: any) => sum + (parseFloat(sale.total) || 0), 0));
             setIncomingDelivery(Array.isArray(incomingRes.data) ? incomingRes.data.length : null);
             setUpcomingDeliveries(Array.isArray(incomingRes.data) ? incomingRes.data : []);
-            const products = productsRes.data || [];
-            setLowStock(products.filter((p: any) => p.stock !== undefined && p.stock <= 5));
+            // Use low stock from API endpoint
+            const lowStockItems = (lowStockRes.data || []).map((p: any) => ({
+                name: p.product,
+                sku: p.sku,
+                stock: p.qty
+            }));
+            setLowStock(lowStockItems);
             
             // Use dead stock from API endpoint (products that haven't been sold in 7+ days)
             const deadStockItems = (deadStockRes.data || []).map((p: any) => ({
@@ -317,9 +322,14 @@ export default function Dashboard() {
                             ) : (
                                 <ul className="space-y-2">
                                     {lowStock.map((p: any, idx: number) => (
-                                        <li key={p.id || idx} className="flex items-center justify-between py-2 px-3 rounded-lg bg-yellow-50 dark:bg-yellow-900/10">
-                                            <span className="font-medium text-sm">{p.name || 'Unknown Product'}</span>
-                                            <Badge variant="outline" className="bg-yellow-100 dark:bg-yellow-900/30">
+                                        <li key={p.id || p.sku || idx} className="flex items-center justify-between py-2 px-3 rounded-lg bg-yellow-50 dark:bg-yellow-900/10">
+                                            <div className="flex-1 min-w-0">
+                                                <span className="font-medium text-sm block truncate">{p.name || 'Unknown Product'}</span>
+                                                {p.sku && (
+                                                    <span className="text-xs text-muted-foreground">SKU: {p.sku}</span>
+                                                )}
+                                            </div>
+                                            <Badge variant="outline" className="bg-yellow-100 dark:bg-yellow-900/30 ml-2 shrink-0">
                                                 {p.stock || 0} left
                                             </Badge>
                                         </li>
